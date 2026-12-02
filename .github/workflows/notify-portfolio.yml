@@ -16,6 +16,9 @@ on:
       - 'lib/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   dispatch:
     runs-on: ubuntu-latest
