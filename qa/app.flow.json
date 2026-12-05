@@ -1,0 +1,10 @@
+{
+  "name": "tom app",
+  "device": "web:chrome",
+  "steps": [
+    { "do": "open_url", "url": "${SERVE_URL}/" },
+    { "do": "wait", "ms": 2500 },
+    { "do": "expect_text", "text": "Music Machine" },
+    { "do": "screenshot", "save": "app.png", "max": 1200 }
+  ]
+}

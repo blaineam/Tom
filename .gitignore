@@ -5,3 +5,6 @@ _site/
 *.m4a
 *.mp3
 .DS_Store
+soren-artifacts/
+soren-junit.xml
+soren-results.json
