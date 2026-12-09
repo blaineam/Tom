@@ -424,3 +424,25 @@ test('no style plays the old clangy FM bell any more', () => {
   const src = readFileSync(join(ROOT, 'lib/styles.mjs'), 'utf8') + readFileSync(join(ROOT, 'lib/arrange.mjs'), 'utf8');
   assert.ok(!/I\.bell\(/.test(src));
 });
+
+// --- the local composer server only serves web/ and lib/, and only to a loopback Host ---
+test('tom compose serves only web/ and lib/ to loopback hosts', async () => {
+  const { spawn } = await import('node:child_process');
+  const { once } = await import('node:events');
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const child = spawn(process.execPath, [new URL('../tom.mjs', import.meta.url).pathname, 'compose', '--port', String(port), '--no-open'], { stdio: 'ignore' });
+  try {
+    const base = `http://127.0.0.1:${port}`;
+    let up = false;
+    for (let i = 0; i < 50 && !up; i++) { try { up = (await fetch(`${base}/`)).ok; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+    assert.ok(up, 'server came up');
+    assert.equal((await fetch(`${base}/lib/rng.mjs`)).status, 200);
+    const raw = (path, headers = {}) => new Promise((resolve) => {
+      import('node:http').then(({ request }) => request({ host: '127.0.0.1', port, path, headers }, (res) => { res.resume(); resolve(res.statusCode); }).end());
+    });
+    assert.equal(await raw('/%2e%2e/package.json'), 404);
+    assert.equal(await raw('/%2e%2e/.git/config'), 404);
+    assert.equal(await raw('/%zz'), 400);
+    assert.equal(await raw('/', { host: 'evil.example' }), 403);
+  } finally { child.kill(); await once(child, 'exit').catch(() => {}); }
+});
