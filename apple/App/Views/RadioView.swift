@@ -95,7 +95,7 @@ struct RadioView: View {
                             Text(st.name).font(.headline)
                             Text(info?.blurb ?? "Every style, shuffled").font(.caption).foregroundStyle(Theme.muted).lineLimit(3).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(14).frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+                        .padding(14).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Theme.accent : Theme.edge, lineWidth: on ? 2 : 1))
                     }
