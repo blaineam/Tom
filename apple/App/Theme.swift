@@ -198,3 +198,53 @@ struct DialSlider: View {
 }
 
 func clock(_ s: Double) -> String { let t = Int(max(0, s)); return String(format: "%d:%02d", t / 60, t % 60) }
+
+
+/// One look for every drop-down: a field with the current choice and a chevron. Replaces the system picker box.
+struct FieldMenu<Content: View>: View {
+    let text: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        Menu { content } label: {
+            HStack(spacing: 6) {
+                Text(text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: fieldHeight, alignment: .leading)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.edge, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
+    }
+}
+
+/// A tempo field: the number with minus and plus, in the same field look as the menus.
+struct BpmField: View {
+    @Binding var value: Int
+    var range: ClosedRange<Int> = 50...200
+    var body: some View {
+        HStack(spacing: 0) {
+            step("minus", -1)
+            Text("\(value) bpm").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(Theme.ink).frame(maxWidth: .infinity)
+            step("plus", 1)
+        }
+        .frame(maxWidth: .infinity, minHeight: fieldHeight)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.edge, lineWidth: 1))
+        .accessibilityElement(children: .ignore).accessibilityLabel("Tempo").accessibilityValue("\(value) beats per minute")
+        .accessibilityAdjustableAction { d in value = min(range.upperBound, max(range.lowerBound, value + (d == .increment ? 1 : -1))) }
+    }
+    private func step(_ icon: String, _ d: Int) -> some View {
+        Button { value = min(range.upperBound, max(range.lowerBound, value + d)); Haptics.tick() } label: {
+            Image(systemName: icon).font(.caption.weight(.bold)).foregroundStyle(Theme.accent).frame(width: fieldHeight, height: fieldHeight).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+}
+
+#if os(macOS)
+let fieldHeight: CGFloat = 32
+#else
+let fieldHeight: CGFloat = 44
+#endif

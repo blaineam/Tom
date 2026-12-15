@@ -18,9 +18,7 @@ struct RadioView: View {
         }
         .background(Theme.body)
         .navigationTitle("Radio")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .toolbarTitleDisplayMode(.inline)
     }
 
     private var nowPlaying: some View {
@@ -32,6 +30,7 @@ struct RadioView: View {
                 Text("\(model.styles.first { $0.id == now.song.style }?.name ?? "") · \(now.song.key) \(now.song.mode) · \(Int(now.song.bpm.rounded())) bpm")
                     .font(.footnote.monospaced()).foregroundStyle(Theme.lcdInk)
                 PianoRoll(song: now, player: player, accent: color, height: 120)
+                RollLegend(song: now)
                 progress(now)
                 controls(now)
                 Text(Self.keepsPlaying)
