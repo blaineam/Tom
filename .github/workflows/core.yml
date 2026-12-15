@@ -1,9 +1,10 @@
 name: core
 on:
+  workflow_dispatch:
   push:
-    paths: ['core/**', 'lib/**', 'apple/TomKit/**', 'scripts/export-*.mjs']
+    paths: ['core/**', 'lib/**', 'apple/TomKit/**', 'scripts/export-*.mjs', '.github/workflows/core.yml']
   pull_request:
-    paths: ['core/**', 'lib/**', 'apple/TomKit/**', 'scripts/export-*.mjs']
+    paths: ['core/**', 'lib/**', 'apple/TomKit/**', 'scripts/export-*.mjs', '.github/workflows/core.yml']
 permissions:
   contents: read
 jobs:
