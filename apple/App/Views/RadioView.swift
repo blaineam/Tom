@@ -34,7 +34,7 @@ struct RadioView: View {
                 PianoRoll(song: now, player: player, accent: color, height: 120)
                 progress(now)
                 controls(now)
-                Text("Every song is brand new, written as you listen. It keeps playing with the screen locked, and the lock screen shows the song with play, pause and next.")
+                Text(Self.keepsPlaying)
                     .font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             } else if radio.isPreparing {
                 HStack(spacing: 12) { ProgressView(); Text("Writing the first song…").foregroundStyle(Theme.muted) }.frame(maxWidth: .infinity, minHeight: 120)
@@ -85,20 +85,20 @@ struct RadioView: View {
     private var stationGrid: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Stations").font(.title3.weight(.bold))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
                 ForEach(model.stations) { st in
                     let info = model.styles.first { $0.id == st.id }
                     let color = Color(hex: info?.color ?? "#6fcf97")
                     let on = live && radio.station?.id == st.id
                     Button { model.tune(st) } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack { Circle().fill(color).frame(width: 10, height: 10); Spacer(); if on { Image(systemName: player.isPlaying ? "waveform" : "pause.fill").foregroundStyle(color).symbolEffect(.variableColor.iterative, isActive: player.isPlaying) } }
+                            HStack { Circle().fill(color).frame(width: 10, height: 10); Spacer(); Image(systemName: player.isPlaying ? "waveform" : "pause.fill").foregroundStyle(Theme.accent).symbolEffect(.variableColor.iterative, isActive: player.isPlaying).opacity(on ? 1 : 0) }
                             Text(st.name).font(.headline)
-                            Text(info?.blurb ?? "Every style, shuffled").font(.caption).foregroundStyle(Theme.muted).lineLimit(2).multilineTextAlignment(.leading)
+                            Text(info?.blurb ?? "Every style, shuffled").font(.caption).foregroundStyle(Theme.muted).lineLimit(3).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(14).frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
                         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? color : Theme.edge, lineWidth: on ? 2 : 1))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Theme.accent : Theme.edge, lineWidth: on ? 2 : 1))
                     }
                     .buttonStyle(.plain).accessibilityLabel("\(st.name) station").accessibilityAddTraits(on ? .isSelected : [])
                 }
@@ -132,5 +132,15 @@ struct RadioView: View {
                 }
             }
         }
+    }
+}
+
+private extension RadioView {
+    static var keepsPlaying: String {
+        #if os(macOS)
+        "Every song is brand new, written as you listen. It keeps playing when you switch apps, and your media keys and Now Playing control it."
+        #else
+        "Every song is brand new, written as you listen. It keeps playing with the screen locked, and the lock screen shows the song with play, pause and next."
+        #endif
     }
 }

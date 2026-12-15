@@ -84,10 +84,10 @@ struct ComposerView: View {
                         ForEach(Array(blocks.enumerated()), id: \.element.id) { _, b in brick(b, width: max(58, CGFloat(max(b.bars, 2)) * unit)) }
                     }
                     .overlay(alignment: .topLeading) { playhead(blocks, unit: unit) }
-                    .padding(.vertical, 4)
+                    .padding(.top, 4).padding(.bottom, 14)
                 }
             }
-            Text("\(blocks.filter { $0.kind != "hit" }.count) sections · \(blocks.reduce(0) { $0 + $1.bars }) bars").font(.footnote).foregroundStyle(Theme.muted)
+            Text("\(blocks.filter { $0.kind != "hit" }.count) sections and an ending · \(blocks.reduce(0) { $0 + $1.bars }) bars").font(.footnote).foregroundStyle(Theme.muted)
         }
     }
 
@@ -117,7 +117,7 @@ struct ComposerView: View {
             let end = i + 1 < model.starts.count ? model.starts[i + 1] : model.composed?.seconds ?? t
             let frac = end > model.starts[i] ? CGFloat((t - model.starts[i]) / (end - model.starts[i])) : 0
             let x = widths.prefix(i).reduce(0) { $0 + $1 + 4 } + widths[i] * min(max(frac, 0), 1)
-            Rectangle().fill(Theme.ink).frame(width: 2, height: 86).offset(x: x)
+            Capsule().fill(Theme.accent).frame(width: 14, height: 4).offset(x: x - 7, y: 84)
         }
     }
 }
@@ -186,15 +186,14 @@ private struct FlowChips: View {
     let on: (String) -> Bool
     let toggle: (String) -> Void
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(items, id: \.0) { k, label in
-                    let isOn = on(k)
-                    Button { toggle(k); Haptics.tick() } label: {
-                        Text(label).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 40)
-                            .foregroundStyle(isOn ? Theme.onAccent : Theme.ink).background(isOn ? Theme.accent : Theme.panel2, in: Capsule())
-                    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
-                }
+        WrapLayout(spacing: 8) {
+            ForEach(items, id: \.0) { k, label in
+                let isOn = on(k)
+                Button { toggle(k); Haptics.tick() } label: {
+                    Text(label).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: chipHeight)
+                        .foregroundStyle(isOn ? Theme.onAccent : Theme.ink).background(isOn ? Theme.accent : Theme.panel2, in: Capsule())
+                        .overlay(Capsule().stroke(isOn ? .clear : Theme.edge, lineWidth: 1))
+                }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
     }
