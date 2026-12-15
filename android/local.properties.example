@@ -1,0 +1,2 @@
+# Copy to local.properties (git-ignored). Or set ANDROID_HOME.
+sdk.dir=/opt/homebrew/share/android-commandlinetools
