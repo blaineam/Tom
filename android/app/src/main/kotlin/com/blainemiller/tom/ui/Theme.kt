@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** Tom's colours, the same as the Apple app's Theme.swift: dark panels, one accent (the gecko's green). Never yellow, gold or amber. */
+/** Tom's colours, the same as the Apple app's Theme.swift: dark panels, one accent (the gecko's green) and no warm hues. */
 object Palette {
     val body = Color(0xFF14161B)
     val panel = Color(0xFF1D2028)

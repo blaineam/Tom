@@ -82,3 +82,52 @@ Needed from the owner or the Suite and Licensing sessions, not done here: Tom's 
 ## 4. Hard rules honoured
 
 Worktree `~/Worktrees/Tom-native` on `native-apps`; nothing pushed, tagged, or sent to App Store Connect or Play; no UI or simulator run on the host; one heavy lane at a time (checked host load before any build); no Gradle runs.
+
+## 5. The Android app (`android/`)
+
+Native Kotlin and Jetpack Compose, no webview, no JS. It matches the Apple app screen for screen: Melody Machine (piano-roll screen, dice, seed, every dial, typed chords, reset), Radio (stations grid, now playing with scrub, previous and next, save, share, history) and Songs (make a song from words, open a link or tag, saved list with rename, remove and share). Status: builds (`assembleDebug` and `assembleRelease`, warnings as errors), 58 unit tests green. Nothing has been run on a phone, an emulator or the Hank guest yet (owner rule: no UI runs on the host Mac).
+
+### Build and test
+
+```
+cd android
+export PATH=$HOME/.cargo/bin:$PATH JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+scripts/build-host.sh                  # once: the JNI shim for this Mac, so unit tests run the real engine on the JVM
+nice ./gradlew assembleDebug           # runs scripts/build-core.sh first (cargo ndk -> libtom_core.a for arm64-v8a and x86_64)
+nice ./gradlew testDebugUnitTest       # 58 tests; EngineTest skips itself if host-out/libtom_jni.dylib is missing
+```
+
+One Gradle at a time. Homebrew's Rust has no Android targets, so `~/.cargo/bin` goes first on `PATH`. Versions match the other Android apps here (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Media3 1.5.1), minSdk 26.
+
+### How the engine is wrapped
+
+- `app/src/main/cpp/tom_jni.c`: a 150-line JNI shim over `core/include/tom_core.h`, linked statically against `libtom_core.a`. Everything crosses as UTF-8 byte arrays (JNI's own strings are "modified UTF-8" and mangle emoji in tags). The `TomNormalize` callback of `tom_decode_share` is a JNI upcall to `NativeCore.normalizeTag`, which uses `java.text.Normalizer` (NFKD) and lower-cases with `Locale.ROOT`. Audio is copied once, in C, into interleaved 16-bit PCM (rounded and clipped), which halves the memory of a three-minute song against floats.
+- `engine/Tom.kt` mirrors `Tom` in Engine.swift (decode, melody, song, radioTrack, catalog, render, randomTag) over a `CoreBackend` interface; `JniBackend` is the Rust core and the unit tests also pass a fake. The WAV and MIDI files are made on demand when exporting, not kept with every song.
+- No change to `core/` was needed.
+
+### Playback
+
+- `PcmPlayer` streams to an `AudioTrack` (AAudio underneath, power-saving mode, about a second of buffer) from one writer thread. When a song is fully written it asks `nextProvider` for what follows and keeps writing into the same stream, so Radio's next song (prepared while the current one plays, like Radio.swift) and the Melody Machine's loop start with no gap. Position is the speaker's played-frame count mapped through a short list of segments, and it copes with `flush()` resetting that count or not.
+- `TomService` (a Media3 `MediaLibraryService`, foreground type `mediaPlayback`) holds a `MediaLibrarySession` around `TomSessionPlayer`, a `SimpleBasePlayer` that owns no audio and republishes the model's state. It gives the notification, lock-screen and Bluetooth controls (play, pause, scrub, and next and previous for Radio) and Android Auto browse (Radio stations, Saved songs). Media3 only offers next and previous when the playlist has neighbours, so while a station plays the session playlist is placeholder, now playing, placeholder, and a seek onto a placeholder is the skip command.
+- `PlaybackGuard`: audio focus (pause for calls, duck for prompts), pause when headphones unplug, and a partial wake lock while playing so the writer thread keeps running with the screen off. The notification permission is asked for the first time music starts.
+- The app declares no INTERNET permission: Tom never talks to a server.
+
+### Links and storage
+
+Share links are `https://wemiller.com/tools/tom/app/` plus the link hash. The activity handles VIEW for that URL (path prefix `/tools/tom/app`, `autoVerify` set, which needs a Digital Asset Links file on the site before Android opens them without a chooser), the `tom://` scheme and shared plain text. `tom://open#song:quiet-owl-7`, `tom:#song=…`, `tom://radio/jazz`, `tom://song/quiet-owl` and `tom://some-tag` all work (`LinkParser`). Saved songs, Radio history (200 newest) and the Melody Machine's dials are JSON files under `files/Tom/`, like Library.swift and Radio.swift.
+
+### UX
+
+Dark only, the gecko green `#6fcf97` as the only accent, 48 dp and larger touch targets, haptics on dice, tuning, saving and building, TalkBack labels and state descriptions on every control (the piano roll has "forward 5 seconds" and "back 5 seconds" actions), empty states, inline errors, a navigation rail and a two-column Melody Machine from 600 and 840 dp wide, edge to edge, and predictive back (from Radio or Songs, back goes to the Melody Machine before leaving).
+
+Never yellow, gold or amber: the core's style palette contains some, so `SafeColor` swaps any colour in the yellow-to-orange band for coral or teal before it reaches the screen, and `RulesTest` fails the build if any warm hex colour or colour word appears in the app sources, if a price or Play Billing appears, or if INTERNET is requested.
+
+Differences from the Apple app, on purpose: the Songs screen shows a Now Playing card with scrub and transport while a built or opened song plays (the Apple screen has none there, and its mini player hides on the tab that is playing); PCM is 16-bit.
+
+### What still needs a device or the Hank guest
+
+Everything visual and everything that needs real audio hardware or a system service: layout on phone, tablet and landscape; TalkBack; haptics; the AudioTrack hand-off between songs and the pause and resume feel; the notification and lock-screen controls; Android Auto in the desktop head unit; Bluetooth next and previous; the notification permission flow; opening `https` and `tom://` links; the share sheet for links, WAV and MIDI; predictive back; render time on a phone-class CPU (the core targets this, but nothing has measured it).
+
+### Not built yet
+
+The paid layer (section 3). When it comes, a locked feature must say it is optional, there is no Play Billing (direct Android builds use the licensing worker), and no price is written in the repo.
