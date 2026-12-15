@@ -95,3 +95,17 @@ import Testing
         #expect(Set(energy.map { Int($0) }).count == 4)
     }
 }
+
+@Suite struct EditedLinkTests {
+    @Test func anEditedSongKeepsItsEditsInItsLink() throws {
+        var bp = try #require(Blueprint(song: try Tom.song(tag: "edited-link", length: "short", style: "pop")))
+        let before = try Tom.song(blueprint: bp).link
+        #expect(before.hasPrefix("#song:"))
+        bp.root["edited"] = .bool(true)
+        bp.update(bp.blocks[0].id) { $0.bars += 2 }
+        let after = try Tom.song(blueprint: bp).link
+        #expect(after.hasPrefix("#song="))
+        guard case .song(let back)? = try Tom.decode(after) else { Issue.record("not a song"); return }
+        #expect(try Tom.timeline(Blueprint(song: back)!).seconds == (try Tom.timeline(bp)).seconds)
+    }
+}

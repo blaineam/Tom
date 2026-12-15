@@ -220,7 +220,9 @@ extension AppModel {
 
     func change(_ f: (inout Blueprint) -> Void) {
         guard var b = blueprint else { return }
-        f(&b); blueprint = b
+        f(&b)
+        b.root["edited"] = .bool(true)   // an edited song travels in full, not as the tag it started from
+        blueprint = b
         composeTask?.cancel()
         composeTask = Task { try? await Task.sleep(for: .milliseconds(250)); if !Task.isCancelled { await self.performCompose(autoplay: false) } }
     }
