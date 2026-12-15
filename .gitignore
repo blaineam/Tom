@@ -8,3 +8,4 @@ _site/
 soren-artifacts/
 soren-junit.xml
 soren-results.json
+core/target/

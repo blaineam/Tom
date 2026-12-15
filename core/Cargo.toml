@@ -1,0 +1,20 @@
+[package]
+name = "tom-core"
+version = "0.1.0"
+edition = "2021"
+description = "Tom's engine for the native apps: the same notes as lib/ for the same #tag"
+license = "MIT"
+
+[lib]
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+# No runtime crates. Tests read the JS reference vectors and normalise tags the way the Swift and Kotlin
+# wrappers do (platform NFKD), so those two are dev-only.
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
