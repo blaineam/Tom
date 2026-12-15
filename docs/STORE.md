@@ -21,7 +21,7 @@ Tom is a music machine. Type any words and Tom turns them into a melody; share t
 
 Tom is free and open source, with no ads and no account. Everything above is free.
 
-Optional extras (Tom Plus, or included in the Miller Suite): songs fitted to an exact length, seamless loops, 24-bit WAV, separate instrument stems, and a "Make a song" Shortcut. They are optional. They help fund new features and keeping Tom working on new OS releases; one person maintains more than 24 apps in their spare time.
+Optional extras (Tom Plus, or included in the Miller Suite) make saving your music as audio files easy: songs fitted to an exact length, seamless loops, 24-bit WAV, separate instrument stems, and a "Make a song" Shortcut. They are optional. They help fund new features and keeping Tom working on new OS releases; one person maintains more than 24 apps in their spare time.
 
 ## Keywords
 music,generator,melody,lofi,radio,midi,loop,composer,jingle,chiptune

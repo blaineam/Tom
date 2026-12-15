@@ -46,7 +46,13 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 /// StoreKit at the moment of purchase.
 @MainActor @Observable
 final class PlusAccess {
-    nonisolated static let productIDs = ["com.blainemiller.Tom.plus"]
+    /// Tom Plus is sold three ways, all optional: monthly and yearly subscriptions, and a one-time lifetime unlock.
+    /// Prices are set in App Store Connect only and shown from StoreKit; none is written anywhere in this repo.
+    nonisolated static let monthlyID = "com.blainemiller.Tom.plus.monthly"
+    nonisolated static let yearlyID = "com.blainemiller.Tom.plus.yearly"
+    nonisolated static let lifetimeID = "com.blainemiller.Tom.plus.lifetime"
+    nonisolated static let subscriptionIDs = [monthlyID, yearlyID]
+    nonisolated static let productIDs = [monthlyID, yearlyID, lifetimeID]
 
     private(set) var isUnlocked = false
     private(set) var products: [Product] = []
@@ -87,7 +93,7 @@ final class PlusAccess {
         ownUnlocked = own
     }
 
-    func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { $0.price < $1.price } }
+    func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { Self.productIDs.firstIndex(of: $0.id) ?? 9 < Self.productIDs.firstIndex(of: $1.id) ?? 9 } }
 
     func buy(_ p: Product) async {
         isWorking = true; defer { isWorking = false }

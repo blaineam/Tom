@@ -127,7 +127,7 @@ enum TomPaywall {
 
 @MainActor
 struct TomPaywallSheet: View {
-    @State private var model = SuitePaywallModel(bundleID: TomSuiteConfig.bundleID, family: .utility, ownName: "Tom")
+    @State private var model = SuitePaywallModel(bundleID: TomSuiteConfig.bundleID, family: .utility, ownSubscriptionIDs: PlusAccess.subscriptionIDs, ownName: "Tom Plus")
     @Environment(\.dismiss) private var dismiss
     let refresh: () async -> Void
 
