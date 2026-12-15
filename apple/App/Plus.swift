@@ -48,9 +48,9 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 final class PlusAccess {
     /// Tom Plus is sold three ways, all optional: monthly and yearly subscriptions, and a one-time lifetime unlock.
     /// Prices are set in App Store Connect only and shown from StoreKit; none is written anywhere in this repo.
-    nonisolated static let monthlyID = "com.blainemiller.Tom.plus.monthly"
-    nonisolated static let yearlyID = "com.blainemiller.Tom.plus.yearly"
-    nonisolated static let lifetimeID = "com.blainemiller.Tom.plus.lifetime"
+    nonisolated static let monthlyID = "com.blainemiller.Tom.pro.monthly"
+    nonisolated static let yearlyID = "com.blainemiller.Tom.pro.yearly"
+    nonisolated static let lifetimeID = "com.blainemiller.Tom.lifetime"
     nonisolated static let subscriptionIDs = [monthlyID, yearlyID]
     nonisolated static let productIDs = [monthlyID, yearlyID, lifetimeID]
 
