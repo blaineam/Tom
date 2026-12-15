@@ -29,6 +29,11 @@ public final class Library {
         songs.insert(SavedSong(link: s.link, title: s.title, style: s.style, savedAt: Date()), at: 0)
         persist()
     }
+    public func save(_ link: String, title: String, style: String) {
+        guard !contains(link) else { return }
+        songs.insert(SavedSong(link: link, title: title, style: style, savedAt: Date()), at: 0)
+        persist()
+    }
     public func remove(_ link: String) { songs.removeAll { $0.link == link }; persist() }
     public func toggle(_ s: TomSong) { contains(s.link) ? remove(s.link) : save(s) }
     public func rename(_ link: String, to title: String) {

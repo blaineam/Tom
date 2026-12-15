@@ -40,6 +40,13 @@ public struct MelodyRecipe: Sendable, Hashable, Codable {
     public var progression: String
     public var chords: Bool, bass: Bool
     public var drums: String, sound: String, tag: String
+
+    public init(style: String, key: String, mode: String, bpm: Int, bars: Int, density: Double, syncopation: Double, contour: String, form: String, octave: Int,
+                progression: String, chords: Bool, bass: Bool, drums: String, sound: String, tag: String) {
+        self.style = style; self.key = key; self.mode = mode; self.bpm = bpm; self.bars = bars; self.density = density; self.syncopation = syncopation
+        self.contour = contour; self.form = form; self.octave = octave; self.progression = progression; self.chords = chords; self.bass = bass
+        self.drums = drums; self.sound = sound; self.tag = tag
+    }
 }
 
 public struct StyleInfo: Sendable, Hashable, Identifiable {

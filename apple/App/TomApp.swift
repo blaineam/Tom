@@ -1,0 +1,50 @@
+import SwiftUI
+import TomKit
+
+@main
+struct TomApp: App {
+    @State private var model = AppModel()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(model)
+                .preferredColorScheme(.dark)
+                .tint(Theme.accent)
+                .onOpenURL { url in model.open(link: url.absoluteString) }
+        }
+        #if os(macOS)
+        .defaultSize(width: 1080, height: 760)
+        .commands {
+            CommandMenu("Playback") {
+                Button(model.player.isPlaying ? "Pause" : "Play") { model.player.toggle() }.keyboardShortcut(.space, modifiers: [])
+                Button("New Melody") { model.tab = .melody; model.newMelody() }.keyboardShortcut("n", modifiers: [.command])
+                Button("Next Song") { model.radio.next() }.keyboardShortcut(.rightArrow, modifiers: [.command])
+            }
+        }
+        #endif
+    }
+}
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        @Bindable var model = model
+        TabView(selection: $model.tab) {
+            Tab("Melody", systemImage: "pianokeys", value: AppTab.melody) { screen { MelodyView() } }
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: AppTab.radio) { screen { RadioView() } }
+            Tab("Songs", systemImage: "music.note.list", value: AppTab.songs) { screen { SongsView() } }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .animation(.snappy, value: model.player.song != nil)
+        .alert("Tom", isPresented: Binding(get: { model.message != nil && model.tab != .songs }, set: { if !$0 { model.message = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(model.message ?? "") }
+    }
+
+    private func screen<V: View>(@ViewBuilder _ v: () -> V) -> some View {
+        NavigationStack { v() }
+            .safeAreaInset(edge: .bottom) { MiniPlayer() }
+            .background(Theme.body)
+    }
+}

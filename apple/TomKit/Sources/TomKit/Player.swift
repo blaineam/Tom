@@ -64,6 +64,20 @@ public final class Player {
     }
     public func beginLoading() { isLoading = true }
 
+    /// Swap in a re-rendered version of the same song (the listener turned a dial) without a gap in the music.
+    public func replace(with s: RenderedSong) {
+        let was = isPlaying
+        let t = min(currentTime(), max(0, s.seconds - 0.1))
+        generation += 1
+        node.stop()
+        isPlaying = false
+        song = s
+        pausedFrame = Int(t * RenderedSong.sampleRate)
+        startFrame = pausedFrame
+        updateNowPlaying()
+        if was { play() }
+    }
+
     public func play() {
         guard let song else { return }
         if isPlaying { return }
