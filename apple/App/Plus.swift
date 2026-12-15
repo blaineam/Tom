@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StoreKit
+import SwiftUI
 import TomKit
 
 /// What the optional paid layer adds. Everything else, including every sound, style, dial, save and a basic WAV/MIDI
@@ -42,13 +43,15 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 /// StoreKit at the moment of purchase.
 @MainActor @Observable
 final class PlusAccess {
-    static let productIDs = ["com.blainemiller.Tom.plus"]
+    nonisolated static let productIDs = ["com.blainemiller.Tom.plus"]
 
     private(set) var isUnlocked = false
     private(set) var products: [Product] = []
     private(set) var isWorking = false
     var message: String?
-    /// Set by the app when the Suite unlock is available.
+    /// Set by the Suite layer (built only with the MillerSuite package): the Suite's own purchase sheet.
+    var makeSuitePaywall: (() -> AnyView)?
+    /// Set by the Suite layer when the Suite covers Tom.
     var suiteUnlocked = false { didSet { recompute() } }
     private var ownUnlocked = false { didSet { recompute() } }
     private var updates: Task<Void, Never>?

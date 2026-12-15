@@ -6,6 +6,7 @@ struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var highlight: PlusFeature?
+    @State private var showSuite = false
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,10 @@ struct PaywallView: View {
                         }
                         if model.plus.products.isEmpty { Text("Tom Plus isn't available to buy yet. Everything else works as always.").font(.subheadline).foregroundStyle(Theme.muted) }
                         Button("Restore purchases") { Task { await model.plus.restore() } }.buttonStyle(SoftButtonStyle())
+                        if let make = model.plus.makeSuitePaywall {
+                            Button("See Miller Suite options") { showSuite = true }.buttonStyle(SoftButtonStyle())
+                                .sheet(isPresented: $showSuite) { make() }
+                        }
                         Text("Also included with the Miller Suite subscription if you have one.").font(.footnote).foregroundStyle(Theme.muted)
                     }
                     if let m = model.plus.message { Text(m).font(.footnote).foregroundStyle(Theme.danger) }

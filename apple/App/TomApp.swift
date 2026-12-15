@@ -11,6 +11,11 @@ struct TomApp: App {
                 .environment(model)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
+                .task {
+                    #if canImport(MillerSuite)
+                    TomSuite.shared.start(plus: model.plus)
+                    #endif
+                }
                 .onOpenURL { url in model.open(link: url.absoluteString) }
         }
         #if os(macOS)
