@@ -3,15 +3,22 @@ import Observation
 import SwiftUI
 import TomKit
 
-enum AppTab: Hashable { case melody, radio, songs }
+struct PaywallRequest: Identifiable { let id = UUID(); let feature: PlusFeature? }
+
+enum AppTab: Hashable { case melody, composer, radio, songs }
 
 @MainActor @Observable
 final class AppModel {
+    static let shared = AppModel()
     let player = Player()
     let radio: Radio
     let library = Library()
+    let plus = PlusAccess()
+    var paywall: PaywallRequest?
+    var exporting: RenderedSong?
     let styles: [StyleInfo]
     let stations: [StationInfo]
+    let blockTypes = Tom.blockTypes()
 
     var tab: AppTab = .melody
     /// What the player is playing, so the right screen shows the controls and the mini player knows where to go back to.
@@ -27,6 +34,16 @@ final class AppModel {
     var opened: RenderedSong?
     var isBuilding = false
     var message: String?
+
+    // Composer
+    var blueprint: Blueprint?
+    var composed: RenderedSong?
+    var starts: [Double] = []
+    var selectedBlock: String?
+    var composerError: String?
+    var isComposing = false
+    private var composeTask: Task<Void, Never>?
+    private let blueprintKey = "composer.blueprint"
 
     private var renderTask: Task<Void, Never>?
     private let recipeKey = "melody.recipe"
@@ -47,6 +64,11 @@ final class AppModel {
         }
         player.onFinish = { [weak self] in self?.songEnded() }
         renderMelody(autoplay: false)
+        plus.start()
+        applyScreenshotScene()
+        if let d = UserDefaults.standard.data(forKey: blueprintKey), let v = try? JSONDecoder().decode(JSONValue.self, from: d) {
+            blueprint = Blueprint(root: v); renderComposer(autoplay: false)
+        }
     }
 
     // MARK: Melody Machine
@@ -120,13 +142,13 @@ final class AppModel {
     // MARK: Songs and links
 
     /// Play a link (a melody, a whole song or a station) from anywhere: paste box, URL, history.
-    func open(link raw: String) {
+    func open(link raw: String, edit: Bool = false) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         do {
             switch try Tom.decode(text) {
             case .melody(_, let r)?: recipe = r; tab = .melody; renderMelody(autoplay: true)
-            case .song(let s)?: play(song: s)
+            case .song(let s)?: if edit { self.edit(s) } else { play(song: s) }
             case .radio(let id)?: if let st = stations.first(where: { $0.id == (id ?? "mix") }) { tab = .radio; tune(st) }
             case nil:
                 // A bare phrase is a tag: it makes a melody.
@@ -166,7 +188,7 @@ final class AppModel {
         switch source {
         case .melody: player.seek(to: 0); player.play()          // the Melody Machine loops
         case .radio: radio.next()
-        case .songs: break
+        case .songs, .composer: break
         }
     }
 
@@ -179,5 +201,105 @@ final class AppModel {
         let name = r.song.title.replacingOccurrences(of: "[^A-Za-z0-9 _-]", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent((name.isEmpty ? "Tom" : name) + (midi ? ".mid" : ".wav"))
         do { try (midi ? r.midi : r.wav).write(to: url, options: .atomic); return url } catch { message = "Couldn't prepare the file: \(error.localizedDescription)"; return nil }
+    }
+}
+
+
+// MARK: Composer
+extension AppModel {
+    /// Build a brand-new whole song and open it for editing.
+    func composeNew(style: String? = nil, length: String = "full") {
+        do {
+            let song = try Tom.song(tag: Tom.randomTag(), length: length, style: style)
+            blueprint = Blueprint(song: song); selectedBlock = nil
+            Haptics.thud()
+            renderComposer(autoplay: true)
+        } catch { composerError = error.localizedDescription }
+    }
+    func edit(_ s: TomSong) { blueprint = Blueprint(song: s); selectedBlock = nil; tab = .composer; renderComposer(autoplay: false) }
+
+    func change(_ f: (inout Blueprint) -> Void) {
+        guard var b = blueprint else { return }
+        f(&b); blueprint = b
+        composeTask?.cancel()
+        composeTask = Task { try? await Task.sleep(for: .milliseconds(250)); if !Task.isCancelled { await self.performCompose(autoplay: false) } }
+    }
+    func changeBlock(_ id: String, _ f: (inout BlockInfo) -> Void) { change { $0.update(id, f) } }
+
+    func renderComposer(autoplay: Bool) { composeTask?.cancel(); composeTask = Task { await performCompose(autoplay: autoplay) } }
+
+    private func performCompose(autoplay: Bool) async {
+        guard let b = blueprint else { return }
+        isComposing = true; defer { isComposing = false }
+        do {
+            let (r, tl) = try await Task.detached(priority: .userInitiated) { (try Tom.render(blueprint: b), try Tom.timeline(b)) }.value
+            if Task.isCancelled { return }
+            composerError = nil; composed = r; starts = tl.starts
+            if let d = try? JSONEncoder().encode(b.root) { UserDefaults.standard.set(d, forKey: blueprintKey) }
+            if autoplay { source = .composer; configureTransport(); player.subtitle = "Composer"; player.load(r) }
+            else if source == .composer, player.song != nil, player.song?.song.title != "solo" { player.replace(with: r) }
+        } catch { if !Task.isCancelled { composerError = error.localizedDescription } }
+    }
+
+    func playComposer() {
+        guard let c = composed else { return }
+        if source == .composer, player.song?.song.link == c.song.link { player.toggle(); return }
+        source = .composer; configureTransport(); player.subtitle = "Composer"; player.load(c)
+    }
+
+    func playBlock(_ id: String) {
+        guard let b = blueprint else { return }
+        Task {
+            do {
+                let r = try await Task.detached(priority: .userInitiated) { try Tom.render(blueprint: b.solo(id)) }.value
+                source = .composer; configureTransport(); player.subtitle = "Composer · one block"; player.load(r)
+            } catch { composerError = error.localizedDescription }
+        }
+    }
+
+    func surprise(_ id: String) {
+        guard let b = blueprint, let blk = b.blocks.first(where: { $0.id == id }) else { return }
+        var unlocked = blk; unlocked.locked = false
+        do { var n = try Tom.autoBlock(in: b, block: unlocked); n.locked = blk.locked; change { $0.update(id) { $0 = n } }; Haptics.tick() } catch { composerError = error.localizedDescription }
+    }
+    func finishArrangement(reroll: Bool) {
+        guard let b = blueprint else { return }
+        do { blueprint = try Tom.autoFill(b, reroll: reroll); renderComposer(autoplay: false); Haptics.good() } catch { composerError = error.localizedDescription }
+    }
+    func addBlock(_ kind: String) {
+        do { let nb = try Tom.makeBlock(kind); if blueprint == nil { composeNew() }; change { $0.insert(nb, after: self.selectedBlock) }; selectedBlock = BlockInfo(raw: nb).id } catch { composerError = error.localizedDescription }
+    }
+    func clearComposer() { composeTask?.cancel(); blueprint = nil; composed = nil; starts = []; selectedBlock = nil; UserDefaults.standard.removeObject(forKey: blueprintKey); if source == .composer { player.stop() } }
+}
+
+
+// MARK: screenshots and QA
+extension AppModel {
+    /// `-TomScene melody|composer|radio|songs` (with `-TomSilent YES`) opens a fixed, silent, deterministic screen for
+    /// the screenshot and QA runs in the Hank guest. Does nothing without the argument.
+    func applyScreenshotScene() {
+        let d = UserDefaults.standard
+        guard let scene = d.string(forKey: "TomScene") else { return }
+        if d.bool(forKey: "TomSilent") { player.volume = 0 }
+        switch scene {
+        case "melody":
+            if let (_, r) = try? Tom.melody(tag: "sunset-drive") { recipe = r }
+            tab = .melody; renderMelody(autoplay: true)
+        case "composer":
+            if let s = try? Tom.song(tag: "golden-hour", length: "short", style: d.string(forKey: "TomStyle") ?? "pop") {
+                blueprint = Blueprint(song: s)
+                selectedBlock = blueprint?.blocks.first { $0.kind == "chorus" }?.id
+                tab = .composer; renderComposer(autoplay: true)
+            }
+        case "radio":
+            tab = .radio
+            if let st = stations.first(where: { $0.id == (d.string(forKey: "TomStation") ?? "jazz") }) { source = .radio; configureTransport(); radio.tune(to: st, seed: "screenshots") }
+        case "songs":
+            tab = .songs
+            for (tag, style) in [("moonlit-harbor", "lofi"), ("quiet-owl-7", "jazz"), ("neon-tide-3", "synthwave")] {
+                if let s = try? Tom.song(tag: tag, length: "short", style: style) { library.save(s) }
+            }
+        default: break
+        }
     }
 }

@@ -3,7 +3,7 @@ import TomKit
 
 @main
 struct TomApp: App {
-    @State private var model = AppModel()
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup {
@@ -11,6 +11,11 @@ struct TomApp: App {
                 .environment(model)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
+                .task {
+                    #if canImport(MillerSuite)
+                    TomSuite.shared.start(plus: model.plus)
+                    #endif
+                }
                 .onOpenURL { url in model.open(link: url.absoluteString) }
         }
         #if os(macOS)
@@ -32,11 +37,14 @@ struct RootView: View {
         @Bindable var model = model
         TabView(selection: $model.tab) {
             Tab("Melody", systemImage: "pianokeys", value: AppTab.melody) { screen { MelodyView() } }
+            Tab("Composer", systemImage: "square.stack.3d.up", value: AppTab.composer) { screen { ComposerView() } }
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: AppTab.radio) { screen { RadioView() } }
             Tab("Songs", systemImage: "music.note.list", value: AppTab.songs) { screen { SongsView() } }
         }
         .tabViewStyle(.sidebarAdaptable)
         .animation(.snappy, value: model.player.song != nil)
+        .sheet(item: $model.paywall) { PaywallView(highlight: $0.feature) }
+        .sheet(item: Binding(get: { model.exporting.map { ExportItem(rendered: $0) } }, set: { if $0 == nil { model.exporting = nil } })) { ExportSheet(rendered: $0.rendered, blueprint: model.blueprint) }
         .alert("Tom", isPresented: Binding(get: { model.message != nil && model.tab != .songs }, set: { if !$0 { model.message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.message ?? "") }
@@ -48,3 +56,5 @@ struct RootView: View {
             .background(Theme.body)
     }
 }
+
+struct ExportItem: Identifiable { let rendered: RenderedSong; var id: String { rendered.song.link } }

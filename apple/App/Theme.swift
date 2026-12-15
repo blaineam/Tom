@@ -14,6 +14,18 @@ enum Theme {
     static let onAccent = Color(red: 0.05, green: 0.12, blue: 0.08)
     static let danger = Color(red: 1.0, green: 0.42, blue: 0.42)
 
+    static func block(_ kind: String) -> Color {
+        switch kind {
+        case "intro": return Color(red: 0.45, green: 0.62, blue: 0.82)
+        case "verse": return Color(red: 0.36, green: 0.72, blue: 0.7)
+        case "build": return Color(red: 0.95, green: 0.5, blue: 0.5)
+        case "chorus": return accent
+        case "break": return Color(red: 0.7, green: 0.55, blue: 0.95)
+        case "outro": return Color(red: 0.55, green: 0.6, blue: 0.75)
+        default: return Color.white.opacity(0.85)
+        }
+    }
+
     static func track(_ name: String) -> Color {
         switch name {
         case "lead": return Color(red: 0.62, green: 0.95, blue: 0.72)

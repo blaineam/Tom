@@ -4,3 +4,10 @@ build/
 DerivedData/
 .build/
 .swiftpm/
+
+# Private Suite inputs never live in this repo.
+MillerSuiteRegistry.json
+AppleRootCA-G3.cer
+.suite-inputs/
+build-suite/
+Tom.xcodeproj/

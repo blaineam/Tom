@@ -143,6 +143,22 @@ public enum Tom {
     public static func render(_ song: TomSong) throws -> RenderedSong {
         var err: UnsafeMutablePointer<CChar>?
         guard let a = tom_render(song.json, &err) else { throw TomError.engine(take(err)) }
+        return collect(a, song: song)
+    }
+    /// Optional paid export: the song fitted to exactly `seconds`.
+    public static func render(_ song: TomSong, exactSeconds seconds: Double) throws -> RenderedSong {
+        var err: UnsafeMutablePointer<CChar>?
+        guard let a = tom_render_exact(song.json, seconds, &err) else { throw TomError.engine(take(err)) }
+        return collect(a, song: song)
+    }
+    /// Optional paid export: one pass that repeats without a seam.
+    public static func renderLoop(_ song: TomSong) throws -> RenderedSong {
+        var err: UnsafeMutablePointer<CChar>?
+        guard let a = tom_render_loop(song.json, &err) else { throw TomError.engine(take(err)) }
+        return collect(a, song: song)
+    }
+
+    private static func collect(_ a: OpaquePointer, song: TomSong) -> RenderedSong {
         defer { tom_audio_free(a) }
         let n = tom_audio_frames(a)
         let left = Array(UnsafeBufferPointer(start: tom_audio_left(a), count: n))
@@ -175,4 +191,22 @@ public struct RenderedSong: Sendable {
     public let notes: [NoteEvent]
     public let wav: Data, midi: Data
     public static let sampleRate: Double = 44100
+
+    /// 24-bit WAV (optional paid export): the same audio with a finer step, rounded with triangular dither.
+    public func wav24() -> Data {
+        let n = left.count
+        var d = Data(capacity: 44 + n * 6)
+        func u32(_ v: UInt32) { var x = v.littleEndian; withUnsafeBytes(of: &x) { d.append(contentsOf: $0) } }
+        func u16(_ v: UInt16) { var x = v.littleEndian; withUnsafeBytes(of: &x) { d.append(contentsOf: $0) } }
+        d.append(contentsOf: Array("RIFF".utf8)); u32(UInt32(36 + n * 6)); d.append(contentsOf: Array("WAVEfmt ".utf8)); u32(16); u16(1); u16(2)
+        u32(44100); u32(44100 * 6); u16(6); u16(24); d.append(contentsOf: Array("data".utf8)); u32(UInt32(n * 6))
+        var seed: UInt32 = 0x9e3779b9
+        func rnd() -> Double { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return Double(seed) / Double(UInt32.max) - 0.5 }
+        func put(_ x: Float) {
+            let v = Int32(max(-8388608, min(8388607, (Double(max(-1, min(1, x))) * 8388607 + rnd() + rnd()).rounded())))
+            d.append(UInt8(truncatingIfNeeded: v)); d.append(UInt8(truncatingIfNeeded: v >> 8)); d.append(UInt8(truncatingIfNeeded: v >> 16))
+        }
+        for i in 0..<n { put(left[i]); put(right[i]) }
+        return d
+    }
 }

@@ -1,0 +1,66 @@
+{
+  "targets": [
+    {
+      "key": "mac",
+      "device": "vm:mac",
+      "boot": true,
+      "prepare": true,
+      "appearance": "dark",
+      "install": "build/guest/Tom.app"
+    }
+  ],
+  "scenes": [
+    {
+      "name": "melody",
+      "steps": [
+        {
+          "do": "launch",
+          "app": "build/guest/Tom.app --args -TomScene melody -TomSilent YES"
+        },
+        {
+          "do": "wait",
+          "ms": 6000
+        }
+      ]
+    },
+    {
+      "name": "composer",
+      "steps": [
+        {
+          "do": "launch",
+          "app": "build/guest/Tom.app --args -TomScene composer -TomSilent YES"
+        },
+        {
+          "do": "wait",
+          "ms": 6000
+        }
+      ]
+    },
+    {
+      "name": "radio",
+      "steps": [
+        {
+          "do": "launch",
+          "app": "build/guest/Tom.app --args -TomScene radio -TomSilent YES"
+        },
+        {
+          "do": "wait",
+          "ms": 8000
+        }
+      ]
+    },
+    {
+      "name": "songs",
+      "steps": [
+        {
+          "do": "launch",
+          "app": "build/guest/Tom.app --args -TomScene songs -TomSilent YES"
+        },
+        {
+          "do": "wait",
+          "ms": 4000
+        }
+      ]
+    }
+  ]
+}

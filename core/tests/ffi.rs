@@ -57,3 +57,23 @@ fn a_recipe_makes_a_melody_song_and_renders_quickly() {
     eprintln!("melody render {:?} for {:.1}s of audio", t.elapsed(), tom_audio_seconds(a));
     tom_audio_free(a);
 }
+
+#[test]
+fn composer_calls_edit_blocks_and_finish_songs() {
+    let b = tom_core::json::parse(&take(tom_make_block(c("verse").as_ptr()))).unwrap();
+    let block = b.get("block").unwrap().to_string();
+    assert!(block.contains("\"type\":\"verse\""));
+    let song = tom_core::json::parse(&take(tom_song_from_tag(c("composer-test").as_ptr(), c("short").as_ptr(), std::ptr::null(), std::ptr::null(), 0.0, 3))).unwrap().get("song").unwrap().to_string();
+    let rolled = take(tom_auto_block(c(&song).as_ptr(), c(&block).as_ptr(), c("seed-1").as_ptr(), true));
+    assert!(rolled.contains("\"block\"") && !rolled.contains("error"), "{rolled}");
+    // a song cut down to one block is finished again
+    let mut j = tom_core::json::parse(&song).unwrap();
+    if let tom_core::json::J::Obj(m) = &mut j { for (k, v) in m.iter_mut() { if k == "blocks" { if let tom_core::json::J::Arr(a) = v { a.truncate(2); } } } }
+    let filled = take(tom_auto_fill(c(&j.to_string()).as_ptr(), c("fill").as_ptr(), false, c("short").as_ptr(), true));
+    let fj = tom_core::json::parse(&filled).unwrap();
+    let n = fj.get("song").unwrap().get("blocks").unwrap().as_arr().unwrap().len();
+    assert!(n > 3, "{n}");
+    assert!(take(tom_validate(c(&fj.get("song").unwrap().to_string()).as_ptr())).contains("\"starts\""));
+    assert!(take(tom_block_types()).contains("chorus"));
+    assert!(take(tom_make_block(c("nope").as_ptr())).contains("error"));
+}

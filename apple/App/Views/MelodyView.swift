@@ -72,17 +72,8 @@ struct MelodyView: View {
     }
 
     private var shareMenu: some View {
-        Menu {
-            if let m = model.melody {
-                ShareLink(item: model.shareURL(m.song), subject: Text(m.song.title), message: Text("Listen to this tune in Tom")) { Label("Share link", systemImage: "link") }
-                if let wav = model.export(m, midi: false) { ShareLink(item: wav) { Label("Audio file (WAV)", systemImage: "waveform") } }
-                if let mid = model.export(m, midi: true) { ShareLink(item: mid) { Label("MIDI file", systemImage: "pianokeys") } }
-                Button { model.library.save(m.song); Haptics.good() } label: { Label(model.library.contains(m.song.link) ? "Saved" : "Save to Songs", systemImage: "heart") }
-            }
-        } label: { Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44) }
-        .menuStyle(.button).buttonStyle(.plain).foregroundStyle(Theme.ink)
-        .disabled(model.melody == nil)
-        .accessibilityLabel("Share and export")
+        Button { model.exporting = model.melody } label: { Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44) }
+            .buttonStyle(.plain).foregroundStyle(Theme.ink).disabled(model.melody == nil).accessibilityLabel("Share and export")
     }
 
     private var styleColor: Color { Color(hex: model.styles.first { $0.id == model.recipe.style }?.color ?? "#6fcf97") }

@@ -100,6 +100,7 @@ struct SongsView: View {
             Menu {
                 if let url = URL(string: AppModel.shareBase + s.link) { ShareLink(item: url) { Label("Share link", systemImage: "link") } }
                 Button { newName = s.title; renaming = s } label: { Label("Rename", systemImage: "pencil") }
+                Button { model.open(link: s.link, edit: true) } label: { Label("Edit in Composer", systemImage: "square.stack.3d.up") }
                 Button(role: .destructive) { model.library.remove(s.link) } label: { Label("Remove", systemImage: "trash") }
             } label: { Image(systemName: "ellipsis.circle").font(.title3).frame(width: 44, height: 44) }
             .menuStyle(.button).buttonStyle(.plain).foregroundStyle(Theme.muted).accessibilityLabel("More for \(s.title)")

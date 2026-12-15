@@ -119,11 +119,43 @@ impl Tap for J { fn tap(self, id: &str) -> J { obj(vec![("id", s(id)), ("name", 
     match parse(sj).and_then(|j| Song::from_json(&j)) { Ok(sg) => out(song_json(&sg)), Err(e) => err(e) }
 }
 
+/// A new block of a kind ("intro", "verse", "build", "chorus", "break", "outro", "hit") with its default layers.
+#[no_mangle] pub extern "C" fn tom_make_block(kind: *const c_char) -> *mut c_char {
+    let Some(k) = cstr(kind) else { return err("no kind") };
+    if crate::blueprint::block_type(k).is_none() { return err(format!("Unknown block \"{k}\"")); }
+    out(obj(vec![("block", crate::blueprint::make_block(k).to_json())]))
+}
+
+/// Re-roll one block's creative choices ("Surprise me"). `rich` uses the wider chord vocabulary.
+#[no_mangle] pub extern "C" fn tom_auto_block(song: *const c_char, block: *const c_char, seed: *const c_char, rich: bool) -> *mut c_char {
+    let (Some(sj), Some(bj), Some(sd)) = (cstr(song), cstr(block), cstr(seed)) else { return err("missing input") };
+    let sg = match parse(sj).and_then(|j| Song::from_json(&j)) { Ok(x) => x, Err(e) => return err(e) };
+    let b = match parse(bj).and_then(|j| crate::blueprint::Block::from_json(&j)) { Ok(x) => x, Err(e) => return err(e) };
+    let mut r = rng(Seed::text(sd));
+    out(obj(vec![("block", crate::blueprint::auto_block(&b, &mut r, &sg.mode, &sg.style, rich).to_json())]))
+}
+
+/// Finish a partial song (and with `reroll`, re-roll every unlocked block). Returns the whole song.
+#[no_mangle] pub extern "C" fn tom_auto_fill(song: *const c_char, seed: *const c_char, reroll: bool, length: *const c_char, rich: bool) -> *mut c_char {
+    let (Some(sj), Some(sd)) = (cstr(song), cstr(seed)) else { return err("missing input") };
+    let sg = match parse(sj).and_then(|j| Song::from_json(&j)) { Ok(x) => x, Err(e) => return err(e) };
+    let seed = Seed::text(sd);
+    let hs = crate::blueprint::hit_seed(&seed);
+    let mut out_song = crate::blueprint::auto_fill(&sg, seed, reroll, opt(length).unwrap_or("full"), rich, hs);
+    out_song.edited = Some(true);
+    out(song_json(&out_song))
+}
+
+/// Block types for the palette, with their default lengths.
+#[no_mangle] pub extern "C" fn tom_block_types() -> *mut c_char {
+    out(J::Arr(crate::data::BLOCK_TYPES.iter().map(|t| obj(vec![("id", s(t.id)), ("bars", J::Num(t.bars as f64)), ("energy", J::Num(t.energy))])).collect()))
+}
+
 /// Check a blueprint the user edited.
 #[no_mangle] pub extern "C" fn tom_validate(song: *const c_char) -> *mut c_char {
     let Some(sj) = cstr(song) else { return err("no song") };
     match parse(sj).and_then(|j| Song::from_json(&j)).and_then(|sg| crate::blueprint::validate(&sg).map(|_| sg)) {
-        Ok(sg) => out(obj(vec![("ok", J::Bool(true)), ("seconds", J::Num(crate::blueprint::timeline(&sg).1))])), Err(e) => err(e) }
+        Ok(sg) => { let (starts, secs) = crate::blueprint::timeline(&sg); out(obj(vec![("ok", J::Bool(true)), ("seconds", J::Num(secs)), ("starts", J::Arr(starts.into_iter().map(J::Num).collect()))])) } Err(e) => err(e) }
 }
 
 // ── audio ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -137,6 +169,18 @@ pub struct TomAudio { r: Rendered, title: String }
     if let Err(e) = crate::blueprint::validate(&sg) { return fail(e); }
     match render(&sg) { Ok(r) => Box::into_raw(Box::new(TomAudio { r, title: sg.title.clone() })), Err(e) => fail(e) }
 }
+fn render_with(song: *const c_char, error: *mut *mut c_char, f: &dyn Fn(&Song) -> Result<Rendered, String>) -> *mut TomAudio {
+    let fail = |m: String| { if !error.is_null() { unsafe { *error = CString::new(m).unwrap().into_raw() }; } std::ptr::null_mut() };
+    let Some(sj) = cstr(song) else { return fail("no song".into()) };
+    let sg = match parse(sj).and_then(|j| Song::from_json(&j)) { Ok(x) => x, Err(e) => return fail(e) };
+    match f(&sg) { Ok(r) => Box::into_raw(Box::new(TomAudio { r, title: sg.title.clone() })), Err(e) => fail(e) }
+}
+/// Optional paid export: the song fitted to exactly `seconds`.
+#[no_mangle] pub extern "C" fn tom_render_exact(song: *const c_char, seconds: f64, error: *mut *mut c_char) -> *mut TomAudio { render_with(song, error, &|s| crate::export::render_exact(s, seconds)) }
+/// Optional paid export: one seamless loop of the song.
+#[no_mangle] pub extern "C" fn tom_render_loop(song: *const c_char, error: *mut *mut c_char) -> *mut TomAudio { render_with(song, error, &|s| crate::export::render_loop(s)) }
+#[no_mangle] pub extern "C" fn tom_audio_wav24(a: *const TomAudio) -> *mut TomBytes { let a = unsafe { &*a }; Box::into_raw(Box::new(TomBytes(crate::export::encode_wav24(&a.r.l, &a.r.r, 44100)))) }
+
 #[no_mangle] pub extern "C" fn tom_audio_free(a: *mut TomAudio) { if !a.is_null() { drop(unsafe { Box::from_raw(a) }); } }
 #[no_mangle] pub extern "C" fn tom_audio_frames(a: *const TomAudio) -> usize { unsafe { &*a }.r.l.len() }
 #[no_mangle] pub extern "C" fn tom_audio_left(a: *const TomAudio) -> *const f32 { unsafe { &*a }.r.l.as_ptr() }
