@@ -17,8 +17,8 @@ enum Theme {
     static func block(_ kind: String) -> Color {
         switch kind {
         // One green family, told apart by depth; the end block is a quiet grey so it never shouts.
-        case "intro": return Color(red: 0.30, green: 0.52, blue: 0.40)
-        case "verse": return Color(red: 0.36, green: 0.64, blue: 0.48)
+        case "intro": return Color(red: 0.24, green: 0.44, blue: 0.40)
+        case "verse": return Color(red: 0.40, green: 0.68, blue: 0.62)
         case "build": return Color(red: 0.50, green: 0.74, blue: 0.58)
         case "chorus": return accent
         case "break": return Color(red: 0.26, green: 0.42, blue: 0.40)
@@ -51,8 +51,10 @@ extension Color {
             var hue = mx == r ? (g - b) / d : mx == g ? 2 + (b - r) / d : 4 + (r - g) / d
             hue = (hue * 60).truncatingRemainder(dividingBy: 360); if hue < 0 { hue += 360 }
             if hue >= 15 && hue <= 75 {
-                let to: Color = hue < 40 ? Color(red: 0.96, green: 0.48, blue: 0.62) : Color(red: 0.62, green: 0.85, blue: 0.45)
-                self = to; return
+                // Spread the replaced styles over cool, distinct hues so two of them never share a dot.
+                let cool: [Color] = [Color(red: 0.96, green: 0.48, blue: 0.62), Color(red: 0.55, green: 0.80, blue: 0.95), Color(red: 0.72, green: 0.62, blue: 0.96),
+                                     Color(red: 0.42, green: 0.82, blue: 0.80), Color(red: 0.96, green: 0.62, blue: 0.78), Color(red: 0.50, green: 0.62, blue: 0.95)]
+                self = cool[Int(v % UInt64(cool.count))]; return
             }
         }
         self.init(red: r, green: g, blue: b)
@@ -143,7 +145,7 @@ struct ChipPicker<T: Hashable>: View {
                 let tint = color?(value) ?? Theme.accent
                 Button { selection = value; Haptics.tick() } label: {
                     HStack(spacing: 6) {
-                        if color != nil { Circle().fill(on ? Theme.onAccent.opacity(0.6) : tint).frame(width: 8, height: 8) }
+                        if color != nil { Circle().fill(tint).overlay(Circle().stroke(on ? Theme.onAccent : Color.clear, lineWidth: 1.5)).frame(width: 8, height: 8) }
                         Text(label).font(.subheadline.weight(.semibold))
                     }
                     .padding(.horizontal, 14).frame(minHeight: chipHeight)

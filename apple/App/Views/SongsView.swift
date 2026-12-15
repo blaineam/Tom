@@ -90,7 +90,7 @@ struct SongsView: View {
         HStack(spacing: 12) {
             Button { model.open(link: s.link) } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Color(hex: model.styles.first { $0.id == s.style }?.color ?? "#6fcf97")).accessibilityHidden(true)
+                    Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Theme.accent).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)).lineLimit(1); Text("\(model.styles.first { $0.id == s.style }?.name ?? "Song") · saved \(s.savedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
                     Spacer()
                 }.contentShape(Rectangle())

@@ -5,6 +5,12 @@ import TomKit
 struct TomApp: App {
     @State private var model = AppModel.shared
 
+    /// `-TomWindow 430x900` opens the window at that size, for screenshot and QA runs; otherwise the normal default.
+    static var qaSize: CGSize {
+        let parts = (UserDefaults.standard.string(forKey: "TomWindow") ?? "").split(separator: "x").compactMap { Double($0) }
+        return parts.count == 2 ? CGSize(width: parts[0], height: parts[1]) : CGSize(width: 1080, height: 760)
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -19,7 +25,7 @@ struct TomApp: App {
                 .onOpenURL { url in model.open(link: url.absoluteString) }
         }
         #if os(macOS)
-        .defaultSize(width: 1080, height: 760)
+        .defaultSize(width: Self.qaSize.width, height: Self.qaSize.height)
         .commands {
             CommandMenu("Playback") {
                 Button(model.player.isPlaying ? "Pause" : "Play") { model.player.toggle() }.keyboardShortcut(.space, modifiers: [])
