@@ -29,7 +29,7 @@ Known traps handled in the port, each with a test: `Math.imul` and `>>>0` (wrapp
 ### Phases
 
 0. Core: rng, tags, theory, melody, vectors. **Done in this branch:** 8 reference tests green, 810 generated melodies identical note for note to JS.
-1. Core: styles, blueprint, radio, arrange note events. Golden links and every style match JS note for note.
+1. Core: styles' data, blueprint, Auto, jingle, Radio, share links, JSON. **Done:** 10 more tests green. All 13 styles x 3 lengths x gen 1/2/3 build the identical blueprint, jingles, Radio tracks for every station (including Mix with chosen styles and quick start), link encode and decode, edited `#song=` links and Auto-finish match JS exactly. `scripts/export-data.mjs` generates `core/src/data.rs` from `lib/` so the tables cannot drift. **Next (1b):** arrange note events (the arranger and style hooks), checked against the golden links.
 2. Core: dsp, instruments, render. PCM within tolerance; WAV, MIDI and stem output.
 3. Apple app and Android app shells: Melody Machine, composer, Radio, saved songs, share-link handling.
 4. Paid layer (section 3), Suite wiring, then QA in the Hank guest and CI.
@@ -76,7 +76,7 @@ The Ari, Luma and Sami `miller-suite` branches share one pattern, so Tom and Mon
 
 Shared pieces to build once for Tom and Monkr (proposal, to settle with the Monkr session): a generic `SuiteGate<Feature>` model in `MillerSuite` so each app writes about 60 lines (config plus feature enum) rather than a 431-line copy; one Kotlin `SuiteGate` over the licensing client; one paywall copy block (optional-support note, trial terms); one registry entry format.
 
-Needed from the owner or the Suite and Licensing sessions, not done here: Tom's bundle id (proposed `com.blainemiller.Tom`), a `SuiteCatalog` entry and an ASC "Miller Suite" group membership, and a `tom` app id in the licensing `catalog.json` and `catalog.live.json` (the Licensing session asks that nobody edits it from another repo). **A conflict to confirm:** the 2026-12-10 owner decision recorded "NOT in Suite/Ultimate: Monkr, Tom (a glorified sound machine, probably free)". This task says Tom should join. I have followed the newer instruction and left Tom out of every catalog until the owner confirms. The 2026-12-10 note also said any paid tier must come with a generous free offering, which the split above keeps.
+Needed from the owner or the Suite and Licensing sessions, not done here: Tom's bundle id (proposed `com.blainemiller.Tom`), a `SuiteCatalog` entry and an ASC "Miller Suite" group membership, and a `tom` app id in the licensing `catalog.json` and `catalog.live.json` (the Licensing session asks that nobody edits it from another repo). **Confirmed by the owner 2026-12-14:** Tom and Monkr can be part of Suite and Ultimate. The catalog entries, ASC group membership and licensing app ids above are therefore wanted; they still go through the Suite and Licensing sessions. The free tier stays generous.
 
 ## 4. Hard rules honoured
 

@@ -72,3 +72,77 @@ for (let i = 0; i <= 4000; i++) { const x = i / 4000; sins.push([x, Math.sin(Mat
 for (let i = 0; i < 3000; i++) { const x = (i * 0.0021) - 3; sins.push([x, Math.sin(x), Math.sin(2 * x)]); }
 write('sin.json', sins);
 console.log(`vectors written to ${OUT}`);
+
+// ── blueprints: every arranger, every style, radio, and share links ─────────────────────────────────────────
+const { autoSong, jingle, melodySong, autoFill } = await import('../lib/blueprint.mjs');
+const { STYLE_IDS } = await import('../lib/styles.mjs');
+const { songFromTag, songHash, melodyHash, decodeShare, randomTag } = await import('../lib/share.mjs');
+const { radioTrack, STATIONS } = await import('../lib/radio.mjs');
+const { timeline } = await import('../lib/arrange.mjs');
+const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === 'id' ? undefined : x)));
+
+const songs = [];
+for (const style of STYLE_IDS) {
+  for (const length of ['full', 'short', 'loop']) {
+    for (const seed of [1, 42, 'sunset-drive']) {
+      for (const [variety, rich] of [[false, false], [true, false], [true, true]]) {
+        const opts = { style, seed, length, variety, rich };
+        songs.push({ opts, song: clean(autoSong(opts)) });
+      }
+    }
+  }
+}
+songs.push({ opts: { style: 'jazz', seed: 7, length: 'full', key: 'Eb', mode: 'dorian', bpm: 121, variety: true, rich: true }, song: clean(autoSong({ style: 'jazz', seed: 7, key: 'Eb', mode: 'dorian', bpm: 121, variety: true, rich: true })) });
+write('songs.json', songs);
+
+write('jingles.json', STYLE_IDS.flatMap((style) => [[1, 9.1, 6.75], [7, 12, 4.2], [3, 20, 15.5], [9, 2, 0.9]].map(([seed, length, hit]) => ({ args: { style, seed, length, hit }, song: clean(jingle({ style, seed, length, hit })) }))));
+
+const melodyArgs = [];
+for (const tag of ['sunset-drive', 'birthday-song', 'road-trip', 'mellow-gecko-5', 'quiet-owl-7']) {
+  const p = melodyFromTag(tag);
+  melodyArgs.push({ params: p, song: clean(melodySong({ ...p, progression: p.progression || undefined, ending: true })) });
+}
+write('melody-songs.json', melodyArgs);
+
+const fromTag = [];
+for (const style of [undefined, 'chip', 'jazz', 'funk', 'edm']) for (const gen of [1, 2, 3]) for (const tag of ['quiet-owl-7', 'neon-tide-3', 99]) {
+  fromTag.push({ args: { tag, style, gen, length: 'short' }, song: clean(songFromTag(tag, { length: 'short', style, gen })), hash: songHash(songFromTag(tag, { length: 'short', style, gen })) });
+}
+write('song-from-tag.json', fromTag);
+
+const radio = [];
+for (const station of STATIONS) for (const seed of [1, 'abc', 20260926]) for (const n of [0, 1, 2, 5]) {
+  const song = radioTrack(station, seed, n);
+  radio.push({ station, seed, n, song: clean(song), hash: songHash(song), duration: timeline(song).duration });
+}
+for (const styles of [['jazz', 'funk'], ['lofi'], ['nope'], []]) for (let n = 0; n < 6; n++) {
+  const song = radioTrack('mix', 'mixed', n, { styles });
+  radio.push({ station: 'mix', seed: 'mixed', n, styles, song: clean(song), hash: songHash(song) });
+}
+for (const station of ['synthwave', 'jazz', 'mix']) for (const seed of [1, 5]) {
+  const song = radioTrack(station, seed, 0, { quickStart: true });
+  radio.push({ station, seed, n: 0, quickStart: true, song: clean(song), duration: timeline(song).duration });
+}
+write('radio.json', radio);
+
+const links = ['#sunset-drive', '#birthday-song', '#road-trip&style=chip&busy=0.8', '#song:road-trip&length=short', '#song:quiet-owl-7&length=short&gen=2', '#song:neon-tide-3&style=jazz&length=short&gen=2', '#song:dusty-kite-9&style=funk&length=short&gen=2',
+  'https://wemiller.com/tools/tom/app/#sunset-drive&pad=0&bass=0&drums=full&sync=0.1&shape=wave&form=ABCD&reg=2&bars=16&chords=1-5-6-4&sound=harp&key=F%23&mode=dorian&bpm=90',
+  '#radio:jazz&play', '#radio', '#song:x&style=edm&bpm=130&key=Eb&gen=3', '#42', '#Hello%20World', ''];
+write('links.json', links.map((l) => {
+  const d = decodeShare(l);
+  if (!d) return { link: l, kind: null };
+  if (d.kind === 'melody') return { link: l, kind: 'melody', params: d.params, hash: melodyHash(d.params), song: clean(melodySong({ ...d.params, progression: d.params.progression || undefined, ending: true })) };
+  if (d.kind === 'song') return { link: l, kind: 'song', song: clean(d.song), hash: songHash(d.song) };
+  return { link: l, kind: 'radio', station: d.station };
+}));
+// an edited song round-trips through #song=<base64>
+const ed = songFromTag('road-trip', { length: 'short' });
+const edited = { ...ed, edited: true, blocks: ed.blocks.map((b, i) => (i === 1 ? { ...b, bars: 4 } : b)) };
+write('edited-link.json', { hash: songHash(edited), song: clean(decodeShare(songHash(edited)).song) });
+const base = songFromTag('rocket-1', { length: 'short', gen: 3 });
+write('fill.json', [{ seed: 5, reroll: false, length: 'full' }, { seed: 9, reroll: true, length: 'short' }].map((o) => {
+  const part = { ...base, blocks: base.blocks.slice(0, 2).map((b, i) => ({ ...b, locked: i === 0 })) };
+  const filled = autoFill(part, o);
+  return { opts: o, partial: clean(part), filled: clean({ ...filled, blocks: filled.blocks.map((b) => (b.type === 'hit' ? { ...b, seed: 0 } : b)) }) };
+}));
+console.log('blueprint vectors written');
