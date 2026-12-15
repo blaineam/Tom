@@ -136,7 +136,8 @@ private struct Inspector: View {
             if block.kind == "hit" {
                 Text("The ending lands a tonic chord, a crash and a rising bell sparkle, then rings out.").font(.subheadline).foregroundStyle(Theme.muted)
             } else {
-                Stepper("Length: \(block.bars) bars", value: Binding(get: { block.bars }, set: { v in set { $0.bars = v } }), in: 1...32).tint(Theme.accent)
+                label("Length")
+                BpmField(value: Binding(get: { block.bars }, set: { v in set { $0.bars = v } }), range: 1...32, unit: "bars")
                 label("Layers")
                 FlowChips(items: Blueprint.layerLabels.map { $0 }, on: { block.layer($0) }, toggle: { k in set { $0.setLayer(k, !$0.layer(k)) } })
                 label("Drums")

@@ -224,16 +224,17 @@ struct FieldMenu<Content: View>: View {
 struct BpmField: View {
     @Binding var value: Int
     var range: ClosedRange<Int> = 50...200
+    var unit = "bpm"
     var body: some View {
         HStack(spacing: 0) {
             step("minus", -1)
-            Text("\(value) bpm").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(Theme.ink).frame(maxWidth: .infinity)
+            Text("\(value) \(unit)").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(Theme.ink).frame(maxWidth: .infinity)
             step("plus", 1)
         }
         .frame(maxWidth: .infinity, minHeight: fieldHeight)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.edge, lineWidth: 1))
-        .accessibilityElement(children: .ignore).accessibilityLabel("Tempo").accessibilityValue("\(value) beats per minute")
+        .accessibilityElement(children: .ignore).accessibilityLabel(unit == "bpm" ? "Tempo" : "Length").accessibilityValue("\(value) \(unit)")
         .accessibilityAdjustableAction { d in value = min(range.upperBound, max(range.lowerBound, value + (d == .increment ? 1 : -1))) }
     }
     private func step(_ icon: String, _ d: Int) -> some View {

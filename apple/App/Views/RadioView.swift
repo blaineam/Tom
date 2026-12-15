@@ -25,7 +25,7 @@ struct RadioView: View {
         Card {
             if live, let now = radio.now {
                 let color = Color(hex: model.styles.first { $0.id == now.song.style }?.color ?? "#6fcf97")
-                Text("\(radio.station?.name ?? "") Radio".uppercased()).font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(color)
+                Text("\(radio.station?.name ?? "") Radio".uppercased()).font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(Theme.accent)
                 Text(now.song.title).font(.title2.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8)
                 Text("\(model.styles.first { $0.id == now.song.style }?.name ?? "") · \(now.song.key) \(now.song.mode) · \(Int(now.song.bpm.rounded())) bpm")
                     .font(.footnote.monospaced()).foregroundStyle(Theme.lcdInk)
