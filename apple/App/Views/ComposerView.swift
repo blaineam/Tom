@@ -12,6 +12,7 @@ struct ComposerView: View {
                 if let bp = model.blueprint {
                     header(bp)
                     timelineCard(bp)
+                    MixerCard()
                     if let id = model.selectedBlock, let blk = bp.blocks.first(where: { $0.id == id }) { Inspector(block: blk, blueprint: bp) }
                     else { Text("Tap a block to change what it plays.").font(.footnote).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.vertical, 8) }
                 } else { empty }
@@ -20,9 +21,7 @@ struct ComposerView: View {
         }
         .background(Theme.body)
         .navigationTitle("Composer")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .toolbarTitleDisplayMode(.inline)
     }
 
     private var empty: some View {
@@ -58,15 +57,16 @@ struct ComposerView: View {
                 } label: { Image(systemName: "ellipsis.circle").font(.title2).frame(width: 44, height: 44) }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Song actions")
             }
             ChipPicker(options: model.styles.map { ($0.id, $0.name) }, selection: Binding(get: { bp.style }, set: { id in model.change { $0.style = id } }), color: { id in Color(hex: model.styles.first { $0.id == id }?.color ?? "") })
-            HStack(spacing: 12) {
-                Picker("Key", selection: Binding(get: { bp.key }, set: { k in model.change { $0.key = k } })) { ForEach(["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], id: \.self) { Text($0).tag($0) } }.pickerStyle(.menu)
-                Picker("Mode", selection: Binding(get: { bp.mode }, set: { k in model.change { $0.mode = k } })) { ForEach(["major", "minor", "dorian", "mixolydian", "pentatonic", "minor-pentatonic"], id: \.self) { Text($0.replacingOccurrences(of: "-", with: " ")).tag($0) } }.pickerStyle(.menu)
-                Stepper("\(bp.bpm) bpm", value: Binding(get: { bp.bpm }, set: { v in model.change { $0.bpm = v } }), in: 50...200).font(.subheadline.monospacedDigit())
-            }.tint(Theme.accent)
+            HStack(spacing: 10) {
+                FieldMenu(text: "Key \(bp.key)") { Picker("Key", selection: Binding(get: { bp.key }, set: { k in model.change { $0.key = k } })) { ForEach(["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], id: \.self) { Text($0).tag($0) } } }
+                FieldMenu(text: bp.mode.replacingOccurrences(of: "-", with: " ").capitalized) { Picker("Mode", selection: Binding(get: { bp.mode }, set: { k in model.change { $0.mode = k } })) { ForEach(["major", "minor", "dorian", "mixolydian", "pentatonic", "minor-pentatonic"], id: \.self) { Text($0.replacingOccurrences(of: "-", with: " ").capitalized).tag($0) } } }
+                BpmField(value: Binding(get: { bp.bpm }, set: { v in model.change { $0.bpm = v } }))
+            }
+            Divider().overlay(Theme.edge)
             HStack(spacing: 12) {
                 let playing = model.source == .composer && model.player.isPlaying
                 Button { model.playComposer() } label: { Label(playing ? "Pause" : "Play song", systemImage: playing ? "pause.fill" : "play.fill") }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.space, modifiers: []).disabled(model.composed == nil)
-                if let s = model.composed { Text(clock(s.seconds)).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.lcdInk) }
+                if let s = model.composed { Text("Runs \(clock(s.seconds))").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted) }
                 Spacer()
                 Menu { ForEach(model.blockTypes) { t in Button(t.name) { model.addBlock(t.id) } } } label: { Label("Add block", systemImage: "plus") }.menuStyle(.button).buttonStyle(SoftButtonStyle())
             }
@@ -84,10 +84,10 @@ struct ComposerView: View {
                         ForEach(Array(blocks.enumerated()), id: \.element.id) { _, b in brick(b, width: max(58, CGFloat(max(b.bars, 2)) * unit)) }
                     }
                     .overlay(alignment: .topLeading) { playhead(blocks, unit: unit) }
-                    .padding(.vertical, 4)
+                    .padding(.top, 4).padding(.bottom, 14)
                 }
             }
-            Text("\(blocks.filter { $0.kind != "hit" }.count) sections · \(blocks.reduce(0) { $0 + $1.bars }) bars").font(.footnote).foregroundStyle(Theme.muted)
+            Text("\(blocks.filter { $0.kind != "hit" }.count) sections and an ending · \(blocks.reduce(0) { $0 + $1.bars }) bars").font(.footnote).foregroundStyle(Theme.muted)
         }
     }
 
@@ -117,7 +117,7 @@ struct ComposerView: View {
             let end = i + 1 < model.starts.count ? model.starts[i + 1] : model.composed?.seconds ?? t
             let frac = end > model.starts[i] ? CGFloat((t - model.starts[i]) / (end - model.starts[i])) : 0
             let x = widths.prefix(i).reduce(0) { $0 + $1 + 4 } + widths[i] * min(max(frac, 0), 1)
-            Rectangle().fill(Theme.ink).frame(width: 2, height: 86).offset(x: x)
+            Capsule().fill(Theme.accent).frame(width: 14, height: 4).offset(x: x - 7, y: 84)
         }
     }
 }
@@ -137,7 +137,8 @@ private struct Inspector: View {
             if block.kind == "hit" {
                 Text("The ending lands a tonic chord, a crash and a rising bell sparkle, then rings out.").font(.subheadline).foregroundStyle(Theme.muted)
             } else {
-                Stepper("Length: \(block.bars) bars", value: Binding(get: { block.bars }, set: { v in set { $0.bars = v } }), in: 1...32).tint(Theme.accent)
+                label("Length")
+                BpmField(value: Binding(get: { block.bars }, set: { v in set { $0.bars = v } }), range: 1...32, unit: "bars")
                 label("Layers")
                 FlowChips(items: Blueprint.layerLabels.map { $0 }, on: { block.layer($0) }, toggle: { k in set { $0.setLayer(k, !$0.layer(k)) } })
                 label("Drums")
@@ -145,13 +146,15 @@ private struct Inspector: View {
                 label("Filter sweep")
                 ChipPicker(options: [("none", "None"), ("rise", "Open up"), ("fall", "Close down")], selection: Binding(get: { block.layerText("filter").isEmpty ? "none" : block.layerText("filter") }, set: { v in set { $0.setLayerText("filter", v) } }))
                 label("Chords")
-                Picker("Chords", selection: Binding(get: { block.progression }, set: { v in set { $0.progression = v } })) {
-                    Text("Style's own").tag("")
-                    ForEach(Self.progs, id: \.self) { Text($0).tag($0) }
-                    if !block.progression.isEmpty && !Self.progs.contains(block.progression) { Text("\(block.progression) (yours)").tag(block.progression) }
-                }.labelsHidden().pickerStyle(.menu).tint(Theme.accent)
+                FieldMenu(text: block.progression.isEmpty ? "Style's own" : block.progression) {
+                    Picker("Chords", selection: Binding(get: { block.progression }, set: { v in set { $0.progression = v } })) {
+                        Text("Style's own").tag("")
+                        ForEach(Self.progs, id: \.self) { Text($0).tag($0) }
+                        if !block.progression.isEmpty && !Self.progs.contains(block.progression) { Text("\(block.progression) (yours)").tag(block.progression) }
+                    }
+                }
                 TextField("or type your own: Imaj7-vi7-ii7-V7", text: Binding(get: { block.progression }, set: { v in set { $0.progression = v } }))
-                    .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body.monospaced())
+                    .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body)
                     #if os(iOS)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     #endif
@@ -186,16 +189,47 @@ private struct FlowChips: View {
     let on: (String) -> Bool
     let toggle: (String) -> Void
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(items, id: \.0) { k, label in
-                    let isOn = on(k)
-                    Button { toggle(k); Haptics.tick() } label: {
-                        Text(label).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 40)
-                            .foregroundStyle(isOn ? Theme.onAccent : Theme.ink).background(isOn ? Theme.accent : Theme.panel2, in: Capsule())
-                    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
-                }
+        WrapLayout(spacing: 8) {
+            ForEach(items, id: \.0) { k, label in
+                let isOn = on(k)
+                Button { toggle(k); Haptics.tick() } label: {
+                    Text(label).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: chipHeight)
+                        .foregroundStyle(isOn ? Theme.onAccent : Theme.ink).background(isOn ? Theme.accent : Theme.panel2, in: Capsule())
+                        .overlay(Capsule().stroke(isOn ? .clear : Theme.edge, lineWidth: 1))
+                }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
+    }
+}
+
+
+/// Optional paid: levels, mute and solo for the four parts while the song plays.
+private struct MixerCard: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        @Bindable var model = model
+        Card(title: "Mixer") {
+            if model.mixerOn {
+                ForEach(Array(model.mixerStems.enumerated()), id: \.offset) { i, part in
+                    HStack(spacing: 10) {
+                        Text(part.name).font(.subheadline.weight(.medium)).frame(width: 74, alignment: .leading)
+                        Slider(value: Binding(get: { Double(model.mix.channels[i].level) }, set: { model.mix.channels[i].level = Float($0); model.applyMix() }), in: 0...1.2).tint(Theme.accent)
+                        toggle("M", on: model.mix.channels[i].muted, label: "Mute \(part.name)") { model.mix.channels[i].muted.toggle(); model.applyMix() }
+                        toggle("S", on: model.mix.channels[i].solo, label: "Solo \(part.name)") { model.mix.channels[i].solo.toggle(); model.applyMix() }
+                    }
+                }
+                Button("Close the mixer") { model.closeMixer() }.buttonStyle(SoftButtonStyle())
+            } else {
+                Text("Turn the drums, bass, harmony and melody up or down, mute them or solo them while the song plays.").font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                Button { model.openMixer() } label: { Label(model.plus.isUnlocked ? "Open the mixer" : "Open the mixer (optional extra)", systemImage: model.plus.isUnlocked ? "slider.vertical.3" : "lock") }
+                    .buttonStyle(SoftButtonStyle()).disabled(model.composed == nil)
+            }
+        }
+    }
+    private func toggle(_ t: String, on: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button { action(); Haptics.tick() } label: {
+            Text(t).font(.caption.weight(.bold)).frame(width: 30, height: 28)
+                .foregroundStyle(on ? Theme.onAccent : Theme.ink).background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 7))
+        }.buttonStyle(.plain).accessibilityLabel(label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

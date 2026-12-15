@@ -25,9 +25,7 @@ struct MelodyView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.body)
         .navigationTitle("Melody Machine")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .toolbarTitleDisplayMode(.inline)
         .onAppear { seedText = model.recipe.tag }
         .onChange(of: model.recipe.tag) { _, t in if !seedFocused { seedText = t } }
     }
@@ -38,6 +36,7 @@ struct MelodyView: View {
         VStack(spacing: 16) {
             Card {
                 PianoRoll(song: model.melody, player: model.player, accent: styleColor)
+                RollLegend(song: model.melody)
                 HStack {
                     Text(metaLine).font(.footnote.monospaced()).foregroundStyle(Theme.lcdInk).lineLimit(1).minimumScaleFactor(0.8)
                     Spacer()
@@ -57,7 +56,7 @@ struct MelodyView: View {
             Card(title: "Seed") {
                 HStack {
                     TextField("a few words", text: $seedText)
-                        .textFieldStyle(.plain).font(.body.monospaced()).foregroundStyle(Theme.lcdInk)
+                        .textFieldStyle(.plain).font(.body).foregroundStyle(Theme.lcdInk)
                         .padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10))
                         .focused($seedFocused).submitLabel(.go)
                         .onSubmit { model.setTag(seedText) }
@@ -123,7 +122,7 @@ struct MelodyView: View {
                 label("Chords")
                 chordMenu
                 TextField("or type your own: Imaj7-vi7-ii7-V7", text: model.binding(\.progression))
-                    .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body.monospaced())
+                    .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body)
                     #if os(iOS)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     #endif
@@ -137,10 +136,9 @@ struct MelodyView: View {
     private func menu(_ title: String, _ sel: Binding<String>, _ opts: [(String, String)]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.footnote).foregroundStyle(Theme.muted)
-            Picker(title, selection: sel) { ForEach(opts, id: \.0) { Text($0.1.capitalized).tag($0.0) } }
-                .labelsHidden().pickerStyle(.menu).tint(Theme.accent)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .padding(.horizontal, 6).background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+            FieldMenu(text: (opts.first { $0.0 == sel.wrappedValue }?.1 ?? sel.wrappedValue).capitalized) {
+                Picker(title, selection: sel) { ForEach(opts, id: \.0) { Text($0.1.capitalized).tag($0.0) } }
+            }
         }
     }
 
@@ -154,24 +152,26 @@ struct MelodyView: View {
     }
 
     private var soundMenu: some View {
-        let ids = (SoundCatalog.leads[model.recipe.style] ?? []) + [""]
-        return Picker("Sound", selection: model.binding(\.sound)) {
-            Text("Style's own").tag("")
-            ForEach(ids.filter { !$0.isEmpty }, id: \.self) { Text(SoundCatalog.names[$0] ?? $0).tag($0) }
+        let ids = (SoundCatalog.leads[model.recipe.style] ?? []).filter { !$0.isEmpty }
+        let cur = model.recipe.sound
+        return FieldMenu(text: cur.isEmpty ? "Style's own" : (SoundCatalog.names[cur] ?? cur)) {
+            Picker("Sound", selection: model.binding(\.sound)) {
+                Text("Style's own").tag("")
+                ForEach(ids, id: \.self) { Text(SoundCatalog.names[$0] ?? $0).tag($0) }
+            }
         }
-        .labelsHidden().pickerStyle(.menu).tint(Theme.accent)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 6).background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var chordMenu: some View {
         let minor = model.recipe.mode.contains("minor") || model.recipe.mode == "dorian"
         let presets = minor ? Self.minorProgs : Self.majorProgs
-        return Picker("Chords", selection: model.binding(\.progression)) {
-            Text("Style's own").tag("")
-            ForEach(presets, id: \.self) { Text($0).tag($0) }
-            if !model.recipe.progression.isEmpty && !presets.contains(model.recipe.progression) { Text("\(model.recipe.progression) (yours)").tag(model.recipe.progression) }
+        let cur = model.recipe.progression
+        return FieldMenu(text: cur.isEmpty ? "Style's own" : cur) {
+            Picker("Chords", selection: model.binding(\.progression)) {
+                Text("Style's own").tag("")
+                ForEach(presets, id: \.self) { Text($0).tag($0) }
+                if !cur.isEmpty && !presets.contains(cur) { Text("\(cur) (yours)").tag(cur) }
+            }
         }
-        .labelsHidden().pickerStyle(.menu).tint(Theme.accent)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 6).background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
     }
 }

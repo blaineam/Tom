@@ -7,13 +7,14 @@ import TomKit
 /// What the optional paid layer adds. Everything else, including every sound, style, dial, save and a basic WAV/MIDI
 /// export, stays free.
 enum PlusFeature: String, CaseIterable, Identifiable {
-    case exactLength, loop, stems, studioWav, shortcuts
+    case exactLength, loop, stems, mixer, studioWav, shortcuts
     var id: String { rawValue }
     var title: String {
         switch self {
         case .exactLength: "Fit to an exact length"
         case .loop: "Seamless loops"
         case .stems: "Stems"
+        case .mixer: "Live mixer"
         case .studioWav: "Studio-quality WAV"
         case .shortcuts: "Shortcuts: make a song"
         }
@@ -23,6 +24,7 @@ enum PlusFeature: String, CaseIterable, Identifiable {
         case .exactLength: "Make a song land on exactly 30 seconds, 60 seconds or any length you need for a video or a podcast."
         case .loop: "Export a loop that repeats with no click or gap, for games and apps."
         case .stems: "Drums, bass, harmony and melody as separate, aligned audio files for your editor."
+        case .mixer: "Turn the drums, bass, harmony and melody up, down, mute or solo them while the song plays."
         case .studioWav: "24-bit audio files with room to mix."
         case .shortcuts: "A Shortcuts action that writes a song and hands you the audio file."
         }
@@ -32,6 +34,7 @@ enum PlusFeature: String, CaseIterable, Identifiable {
         case .exactLength: "timer"
         case .loop: "repeat"
         case .stems: "square.stack.3d.up"
+        case .mixer: "slider.vertical.3"
         case .studioWav: "waveform.badge.plus"
         case .shortcuts: "bolt.fill"
         }
@@ -43,7 +46,13 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 /// StoreKit at the moment of purchase.
 @MainActor @Observable
 final class PlusAccess {
-    nonisolated static let productIDs = ["com.blainemiller.Tom.plus"]
+    /// Tom Plus is sold three ways, all optional: monthly and yearly subscriptions, and a one-time lifetime unlock.
+    /// Prices are set in App Store Connect only and shown from StoreKit; none is written anywhere in this repo.
+    nonisolated static let monthlyID = "com.blainemiller.Tom.plus.monthly"
+    nonisolated static let yearlyID = "com.blainemiller.Tom.plus.yearly"
+    nonisolated static let lifetimeID = "com.blainemiller.Tom.plus.lifetime"
+    nonisolated static let subscriptionIDs = [monthlyID, yearlyID]
+    nonisolated static let productIDs = [monthlyID, yearlyID, lifetimeID]
 
     private(set) var isUnlocked = false
     private(set) var products: [Product] = []
@@ -84,7 +93,7 @@ final class PlusAccess {
         ownUnlocked = own
     }
 
-    func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { $0.price < $1.price } }
+    func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { Self.productIDs.firstIndex(of: $0.id) ?? 9 < Self.productIDs.firstIndex(of: $1.id) ?? 9 } }
 
     func buy(_ p: Product) async {
         isWorking = true; defer { isWorking = false }

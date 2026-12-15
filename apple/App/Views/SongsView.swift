@@ -21,9 +21,7 @@ struct SongsView: View {
         }
         .background(Theme.body)
         .navigationTitle("Songs")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .toolbarTitleDisplayMode(.inline)
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newName)
             Button("Save") { if let r = renaming, !newName.trimmingCharacters(in: .whitespaces).isEmpty { model.library.rename(r.link, to: newName) } }
@@ -35,7 +33,7 @@ struct SongsView: View {
         Card(title: "Make a song") {
             Text("Give Tom a few words and it writes a whole song: intro, verses, choruses, a build and an ending.").font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             TextField("any words, or leave blank to surprise me", text: $tag)
-                .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body.monospaced())
+                .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body)
                 .submitLabel(.go).onSubmit(build)
                 #if os(iOS)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -55,7 +53,7 @@ struct SongsView: View {
         Card(title: "Open a link") {
             HStack {
                 TextField("paste a Tom link or a tag", text: $link)
-                    .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body.monospaced())
+                    .textFieldStyle(.plain).padding(12).background(Theme.lcd, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Theme.lcdInk).font(.body)
                     .submitLabel(.go).onSubmit(openLink)
                     #if os(iOS)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
@@ -69,7 +67,7 @@ struct SongsView: View {
 
     @ViewBuilder private var saved: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Saved").font(.title3.weight(.bold))
+            Text(model.library.songs.isEmpty ? "Saved" : "Saved · \(model.library.songs.count)").font(.title3.weight(.bold))
             if model.library.songs.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "heart").font(.system(size: 30)).foregroundStyle(Theme.accent)
@@ -92,8 +90,8 @@ struct SongsView: View {
         HStack(spacing: 12) {
             Button { model.open(link: s.link) } label: {
                 HStack(spacing: 12) {
-                    Circle().fill(Color(hex: model.styles.first { $0.id == s.style }?.color ?? "#6fcf97")).frame(width: 10, height: 10)
-                    VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)).lineLimit(1); Text(s.savedAt.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(Theme.muted) }
+                    Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Color(hex: model.styles.first { $0.id == s.style }?.color ?? "#6fcf97")).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)).lineLimit(1); Text("\(model.styles.first { $0.id == s.style }?.name ?? "Song") · saved \(s.savedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
                     Spacer()
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)

@@ -64,11 +64,29 @@ struct PianoRoll: View {
         for n in song.notes where n.drum != nil {
             let x = size.width * n.time / secs
             let past = n.time < now
-            ctx.fill(Path(CGRect(x: x, y: size.height - drumBand, width: 1.5, height: drumBand - 4)), with: .color(Theme.lcdInk.opacity(past ? 0.25 : 0.6)))
+            ctx.fill(Path(CGRect(x: x, y: size.height - drumBand, width: 1.5, height: drumBand - 4)), with: .color(Theme.lcdInk.opacity(past ? 0.18 : 0.38)))
         }
-        if now >= 0 {
+        if now > 0.05 {
             let x = size.width * now / secs
             ctx.fill(Path(CGRect(x: x - 1, y: 0, width: 2, height: size.height)), with: .color(Theme.ink.opacity(0.9)))
         }
+    }
+}
+
+
+/// Names the colours in the roll, only for the parts the song actually plays.
+struct RollLegend: View {
+    let song: RenderedSong?
+    private static let names: [(String, String)] = [("lead", "Lead"), ("counter", "Counter"), ("bells", "Bells"), ("arp", "Arpeggio"), ("pad", "Pad"), ("bass", "Bass")]
+    var body: some View {
+        let present = Set((song?.notes ?? []).filter { $0.midi != nil }.map(\.track))
+        let hasDrums = (song?.notes ?? []).contains { $0.drum != nil }
+        WrapLayout(spacing: 12) {
+            ForEach(Self.names.filter { present.contains($0.0) }, id: \.0) { k, n in
+                HStack(spacing: 5) { Circle().fill(Theme.track(k)).frame(width: 7, height: 7); Text(n).font(.caption2).foregroundStyle(Theme.muted) }
+            }
+            if hasDrums { HStack(spacing: 5) { Capsule().fill(Theme.lcdInk.opacity(0.5)).frame(width: 7, height: 3); Text("Drums").font(.caption2).foregroundStyle(Theme.muted) } }
+        }
+        .accessibilityHidden(true)
     }
 }

@@ -14,7 +14,7 @@ struct PaywallView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Tom Plus").font(.largeTitle.weight(.heavy))
-                        Text("Optional extras for people who use Tom's music in their own projects.").font(.headline).foregroundStyle(Theme.muted)
+                        Text("Optional extras that make saving Tom's music as audio files quick and easy, ready for your own projects.").font(.headline).foregroundStyle(Theme.muted)
                     }
                     Card {
                         ForEach(PlusFeature.allCases) { f in
@@ -35,10 +35,11 @@ struct PaywallView: View {
                     } else {
                         ForEach(model.plus.products, id: \.id) { p in
                             Button { Task { await model.plus.buy(p) } } label: {
-                                HStack { Text(p.displayName.isEmpty ? "Unlock Tom Plus" : p.displayName); Spacer(); Text(p.displayPrice) }.frame(maxWidth: .infinity)
+                                HStack { Text(Self.title(p)); Spacer(); Text(Self.priceText(p)) }.frame(maxWidth: .infinity)
                             }.buttonStyle(PrimaryButtonStyle()).disabled(model.plus.isWorking)
                         }
                         if model.plus.products.isEmpty { Text("Tom Plus isn't available to buy yet. Everything else works as always.").font(.subheadline).foregroundStyle(Theme.muted) }
+                        Text("Monthly and yearly plans renew automatically until you cancel them in your Apple account settings. The one-time option is paid once and never renews.").font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                         Button("Restore purchases") { Task { await model.plus.restore() } }.buttonStyle(SoftButtonStyle())
                         if let make = model.plus.makeSuitePaywall {
                             Button("See Miller Suite options") { showSuite = true }.buttonStyle(SoftButtonStyle())
@@ -57,5 +58,19 @@ struct PaywallView: View {
             #endif
         }
         .preferredColorScheme(.dark)
+    }
+
+    private static func title(_ p: Product) -> String {
+        switch p.id {
+        case PlusAccess.monthlyID: "Tom Plus, monthly"
+        case PlusAccess.yearlyID: "Tom Plus, yearly"
+        case PlusAccess.lifetimeID: "Tom Plus, once, for good"
+        default: p.displayName
+        }
+    }
+    /// The price as StoreKit gives it, with the renewal period for subscriptions.
+    private static func priceText(_ p: Product) -> String {
+        guard let period = p.subscription?.subscriptionPeriod else { return p.displayPrice }
+        return "\(p.displayPrice) / " + (period.unit == .year ? "year" : period.unit == .month ? "month" : period.unit == .week ? "week" : "day")
     }
 }
