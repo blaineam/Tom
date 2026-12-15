@@ -25,4 +25,6 @@ jobs:
           for s in export-vectors export-instrument-vectors export-unicode export-data export-swift-catalog; do node scripts/$s.mjs; done
           # edited-link.json carries time-based block ids, so only its song shape is stable: skip it.
           git checkout -- core/tests/vectors/edited-link.json
+          # sin.json differs by 1 ulp between CPU families (the Rust test allows it), so it is not compared either.
+          git checkout -- core/tests/vectors/sin.json
           git diff --exit-code -- core apple/TomKit
