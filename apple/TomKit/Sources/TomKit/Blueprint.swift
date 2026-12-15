@@ -100,6 +100,9 @@ public struct Blueprint: Sendable, Hashable {
         guard j >= 0, j < b.count, b[j].kind != "hit" else { return }
         b.swapAt(i, j); blocks = b
     }
+    /// Flag the song as hand-edited so its link carries the edits (`#song=`) instead of rebuilding from the tag.
+    public mutating func markEdited() { root["edited"] = .bool(true) }
+    public var isEdited: Bool { root["edited"]?.bool ?? false }
     public mutating func remove(_ id: String) { blocks = blocks.filter { $0.id != id } }
     /// New blocks go before the ending hit, if there is one.
     public mutating func insert(_ block: JSONValue, after id: String? = nil) {
