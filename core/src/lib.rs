@@ -4,6 +4,7 @@ pub mod arrange;
 pub mod blueprint;
 pub mod data;
 pub mod dsp;
+pub mod ffi;
 pub mod instruments;
 pub mod json;
 pub mod jsmath;

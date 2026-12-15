@@ -1,0 +1,4 @@
+module CTomCore {
+    header "tom_core.h"
+    export *
+}

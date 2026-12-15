@@ -1,0 +1,6 @@
+TomCore.xcframework/
+build/
+*.xcodeproj/xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
