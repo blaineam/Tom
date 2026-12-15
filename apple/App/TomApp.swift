@@ -32,6 +32,7 @@ struct RootView: View {
         @Bindable var model = model
         TabView(selection: $model.tab) {
             Tab("Melody", systemImage: "pianokeys", value: AppTab.melody) { screen { MelodyView() } }
+            Tab("Composer", systemImage: "square.stack.3d.up", value: AppTab.composer) { screen { ComposerView() } }
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: AppTab.radio) { screen { RadioView() } }
             Tab("Songs", systemImage: "music.note.list", value: AppTab.songs) { screen { SongsView() } }
         }

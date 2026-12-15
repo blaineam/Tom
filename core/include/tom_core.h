@@ -21,6 +21,10 @@ char *tom_random_tag(const char *seed);
 char *tom_catalog(void);
 char *tom_song_link(const char *song_json);
 char *tom_validate(const char *song_json);
+char *tom_make_block(const char *kind);
+char *tom_auto_block(const char *song_json, const char *block_json, const char *seed, bool rich);
+char *tom_auto_fill(const char *song_json, const char *seed, bool reroll, const char *length, bool rich);
+char *tom_block_types(void);
 
 TomAudio *tom_render(const char *song_json, char **error);
 void tom_audio_free(TomAudio *a);

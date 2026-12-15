@@ -38,3 +38,35 @@ import Testing
         #expect(c.styles.count == 13 && c.stations.contains { $0.id == "mix" })
     }
 }
+
+@Suite struct ComposerTests {
+    @Test func editingABlockChangesTheSong() throws {
+        let s = try Tom.song(tag: "composer-swift", length: "short", gen: 3)
+        var bp = try #require(Blueprint(song: s))
+        let first = try #require(bp.blocks.first { $0.kind == "verse" || $0.kind == "chorus" })
+        let before = try Tom.timeline(bp).seconds
+        bp.update(first.id) { $0.bars += 4; $0.setLayer("bells", true); $0.setMelody("density", .number(0.9)) }
+        #expect(bp.blocks.first { $0.id == first.id }?.bars == first.bars + 4)
+        let after = try Tom.timeline(bp)
+        #expect(after.seconds > before && after.starts.count == bp.blocks.count)
+        #expect(try Tom.render(blueprint: bp).notes.isEmpty == false)
+    }
+    @Test func surpriseMeAndFinishWork() throws {
+        var bp = try #require(Blueprint(song: try Tom.song(tag: "composer-swift-2", length: "short")))
+        let b = try #require(bp.blocks.first { $0.kind == "chorus" })
+        let rolled = try Tom.autoBlock(in: bp, block: b)
+        #expect(rolled.id == b.id && rolled.raw != b.raw)
+        bp.blocks = Array(bp.blocks.prefix(2))
+        let full = try Tom.autoFill(bp, reroll: false, length: "short")
+        #expect(full.blocks.count > 3 && full.blocks.last?.kind == "hit")
+        #expect(Tom.blockTypes().map(\.id).contains("verse"))
+        let added = try Tom.makeBlock("break")
+        var f = full; f.insert(added)
+        #expect(f.blocks.count == full.blocks.count + 1 && f.blocks.last?.kind == "hit")
+    }
+    @Test func aBadEditIsRefusedKindly() throws {
+        var bp = try #require(Blueprint(song: try Tom.song(tag: "composer-swift-3", length: "short")))
+        bp.style = "nonsense"
+        #expect(throws: TomError.self) { try Tom.timeline(bp) }
+    }
+}
