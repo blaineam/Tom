@@ -1,0 +1,59 @@
+package com.blainemiller.tom
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Owner rules, checked on every test run: no yellow, gold or amber; no prices; no Play Billing. */
+class RulesTest {
+    private val sources: List<File> by lazy {
+        val root = File(System.getProperty("tom.repo") ?: "..", "android")
+        File(root, "app/src/main").walkTopDown().filter { it.isFile && it.extension in setOf("kt", "xml", "kts", "c", "txt") }.toList() +
+            listOf(File(root, "app/build.gradle.kts"), File(root, "../docs/NATIVE.md")).filter { it.exists() }
+    }
+
+    @Test fun sourcesWereFound() { assertTrue("found ${sources.size}", sources.size > 20) }
+
+    @Test fun noWarmYellowOrOrangeColoursAnywhereInTheApp() {
+        val hex = Regex("""(?:#[0-9a-fA-F]{2}|0x[Ff][Ff])([0-9a-fA-F]{6})\b|#([0-9a-fA-F]{6})\b""")
+        val bad = mutableListOf<String>()
+        for (f in sources) for ((i, line) in f.readLines().withIndex()) {
+            if (f.name == "SafeColor.kt") continue      // it names the colours it removes
+            for (m in hex.findAll(line)) {
+                val h = "#" + (m.groups[1]?.value ?: m.groups[2]!!.value)
+                val hue = SafeColor.hue(h)
+                if (hue in 14.0..75.0) bad += "${f.name}:${i + 1} $h (hue ${hue.toInt()})"
+            }
+        }
+        assertTrue("warm colours: $bad", bad.isEmpty())
+    }
+
+    @Test fun noBannedColourWords() {
+        val words = Regex("""\b(amber|gold|golden|yellow|yellowish)\b""", RegexOption.IGNORE_CASE)
+        val bad = sources.filter { it.name !in setOf("SafeColor.kt", "RulesTest.kt", "NATIVE.md") }.flatMap { f -> f.readLines().withIndex().filter { words.containsMatchIn(it.value) }.map { "${f.name}:${it.index + 1}" } }
+        assertTrue("colour words: $bad", bad.isEmpty())
+    }
+
+    @Test fun noPlayBillingNoPricesNoInternet() {
+        val manifest = File(sources.first { it.name == "AndroidManifest.xml" }.path).readText()
+        assertTrue(!manifest.contains("android.permission.INTERNET"))
+        val gradle = File(sources.first { it.name == "build.gradle.kts" }.path).readText()
+        assertTrue(!gradle.contains("billing", ignoreCase = true))
+        val price = Regex("""\$\s?\d|\d\s?(USD|EUR)|€\s?\d|£\s?\d|per month|per year|/mo\b|/yr\b""", RegexOption.IGNORE_CASE)
+        val bad = sources.filter { it.extension in setOf("kt", "xml") }.flatMap { f -> f.readLines().withIndex().filter { price.containsMatchIn(it.value) }.map { "${f.name}:${it.index + 1}" } }
+        assertTrue("prices: $bad", bad.isEmpty())
+        assertTrue(sources.none { it.extension == "kt" && it.readText().contains("billingclient", ignoreCase = true) })
+    }
+
+    @Test fun engineStyleColoursAreMadeSafe() {
+        // The core's own palette, including its yellows, golds and ambers.
+        val engine = listOf("#18c8ff", "#2fbf71", "#3ddc84", "#4aa3df", "#7d8ea3", "#b36bff", "#d9534f", "#d98b3a", "#e0b36a", "#e256a8", "#ff8a3d", "#ffb000", "#ffc93d")
+        for (c in engine) {
+            val safe = SafeColor.safeHex(c)
+            assertTrue("$c -> $safe", SafeColor.hue(safe) !in 14.0..75.0)
+        }
+        assertEquals("#4aa3df", SafeColor.safeHex("#4aa3df"))           // cool colours are left alone
+        assertEquals("#d9534f", SafeColor.safeHex("#d9534f"))           // so is red
+    }
+}

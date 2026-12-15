@@ -1,0 +1,89 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        allWarningsAsErrors.set(true)
+    }
+}
+
+android {
+    namespace = "com.blainemiller.tom"
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    ndkVersion = "27.1.12297006"
+
+    defaultConfig {
+        applicationId = "com.blainemiller.tom"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = providers.gradleProperty("tomVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("tomVersionName").orNull ?: "0.1.0"
+        // arm64 for phones, x86_64 for the emulator and CI. (The Rust core is built for exactly these two.)
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }
+    }
+
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures { compose = true }
+
+    lint { warningsAsErrors = false; abortOnError = true }
+
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.all { test ->
+            // The unit tests run the real engine on the JVM when the host library exists (android/scripts/build-host.sh).
+            val host = rootProject.layout.projectDirectory.file("host-out/libtom_jni.dylib").asFile
+            if (host.exists()) test.systemProperty("tom.jni", host.absolutePath)
+            test.systemProperty("tom.repo", rootProject.layout.projectDirectory.dir("..").asFile.absolutePath)
+            test.testLogging { events("passed", "failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+        }
+    }
+}
+
+// The Rust core, cross-compiled to static libraries the JNI shim links (scripts/build-core.sh, cargo-ndk).
+val buildTomCore = tasks.register<Exec>("buildTomCore") {
+    val root = rootProject.layout.projectDirectory
+    inputs.dir(root.dir("../core/src"))
+    inputs.file(root.file("../core/Cargo.toml"))
+    inputs.file(root.file("../core/Cargo.lock"))
+    inputs.file(root.file("scripts/build-core.sh"))
+    outputs.dir(root.dir("core-out"))
+    commandLine("bash", root.file("scripts/build-core.sh").asFile.path)
+}
+tasks.named("preBuild") { dependsOn(buildTomCore) }
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
+    implementation(composeBom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // Background play, lock-screen and notification controls, Android Auto browse.
+    implementation("androidx.media3:media3-session:1.5.1")
+    implementation("com.google.guava:guava:33.8.0-android")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+}

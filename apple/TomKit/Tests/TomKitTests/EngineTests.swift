@@ -108,6 +108,19 @@ import Testing
         guard case .song(let back)? = try Tom.decode(after) else { Issue.record("not a song"); return }
         #expect(try Tom.timeline(Blueprint(song: back)!).seconds == (try Tom.timeline(bp)).seconds)
     }
+
+    @Test func markEditedMakesTheLinkCarryTheEdits() throws {
+        var bp = try #require(Blueprint(song: try Tom.song(tag: "edited-flag", length: "short", style: "pop")))
+        #expect(!bp.isEdited)
+        bp.update(bp.blocks[0].id) { $0.bars += 2 }
+        #expect(try Tom.song(blueprint: bp).link.hasPrefix("#song:"))   // unflagged edits are lost
+        bp.markEdited()
+        #expect(bp.isEdited)
+        let link = try Tom.song(blueprint: bp).link
+        #expect(link.hasPrefix("#song="))
+        guard case .song(let back)? = try Tom.decode(link) else { Issue.record("not a song"); return }
+        #expect(try Tom.timeline(Blueprint(song: back)!).seconds == (try Tom.timeline(bp)).seconds)
+    }
 }
 
 @Suite struct MixerTests {
