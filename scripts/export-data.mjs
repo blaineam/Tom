@@ -45,7 +45,7 @@ for (const id of STYLE_IDS) {
 }
 out += `];\n\npub struct Palette { pub style: &'static str, pub lead: &'static [&'static str], pub counter: &'static [&'static str], pub bells: &'static [&'static str] }\n`;
 out += `pub static PALETTES: [Palette; ${Object.keys(PALETTES).length}] = [\n${Object.entries(PALETTES).map(([k, p]) => `    Palette { style: ${q(k)}, lead: ${strs(p.lead)}, counter: ${strs(p.counter)}, bells: ${strs(p.bells)} },`).join('\n')}\n];\n`;
-out += `pub static SOUND_IDS: &[&str] = ${strs(SOUND_IDS)};\npub static SLOTS: [&str; 3] = ${q(SLOTS).replace('[', '[').replace(/"/g, '"')};\n`.replace('= ["lead","counter","bells"]', '= ["lead", "counter", "bells"]');
+out += `pub static SOUND_IDS: &[&str] = ${strs(SOUND_IDS)};\npub static SLOTS: [&str; 3] = ${q(SLOTS)};\n`.replace('= ["lead","counter","bells"]', '= ["lead", "counter", "bells"]');
 out += `pub static PROGRESSIONS_MAJOR: &[&str] = ${strs(PROGRESSIONS.major)};\npub static PROGRESSIONS_MINOR: &[&str] = ${strs(PROGRESSIONS.minor)};\n`;
 out += `pub static RICH_MAJOR: &[&str] = ${strs(RICH_PROGRESSIONS.major)};\npub static RICH_MINOR: &[&str] = ${strs(RICH_PROGRESSIONS.minor)};\n`;
 out += `pub static STYLE_PROGRESSIONS: &[(&str, &[&str])] = &[${Object.entries(STYLE_PROGRESSIONS).map(([k, v]) => `(${q(k)}, ${strs(v)})`).join(', ')}];\n`;
