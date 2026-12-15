@@ -1,0 +1,15 @@
+name: core
+on:
+  push:
+    paths: ['core/**', 'lib/**', 'scripts/export-*.mjs']
+  pull_request:
+    paths: ['core/**', 'lib/**', 'scripts/export-*.mjs']
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust core against the JS reference vectors
+        run: cargo test --manifest-path core/Cargo.toml

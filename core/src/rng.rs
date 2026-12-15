@@ -40,6 +40,7 @@ impl Rng {
         t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
         ((t ^ (t >> 14)) as f64) / 4294967296.0
     }
+    pub fn noise(&mut self) -> f64 { self.next() * 2.0 - 1.0 }
     pub fn float(&mut self, lo: f64, hi: f64) -> f64 { lo + (hi - lo) * self.next() }
     /// Inclusive.
     pub fn int(&mut self, lo: i64, hi: i64) -> i64 { lo + (self.next() * ((hi - lo + 1) as f64)).floor() as i64 }

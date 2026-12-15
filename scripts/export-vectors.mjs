@@ -146,3 +146,44 @@ write('fill.json', [{ seed: 5, reroll: false, length: 'full' }, { seed: 9, rerol
   return { opts: o, partial: clean(part), filled: clean({ ...filled, blocks: filled.blocks.map((b) => (b.type === 'hit' ? { ...b, seed: 0 } : b)) }) };
 }));
 console.log('blueprint vectors written');
+
+// ── rendering: the note events of many songs (hashed) and the audio of a few ────────────────────────────────
+const { render } = await import('../lib/arrange.mjs');
+const fnv = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+const q6 = (x) => Math.round(x * 1e6);
+const eventLine = (e) => `${e.track}|${e.voice}|${e.midi ?? e.drum}|${q6(e.t)}|${q6(e.dur)}|${q6(e.vel)}|${e.open ? 1 : 0}`;
+const caseOf = (label, bp, full = false) => {
+  const r = render(bp);
+  const lines = r.events.map(eventLine);
+  const pcm = r.L;
+  let peak = 0, sum = 0;
+  for (let i = 0; i < pcm.length; i++) { const a = Math.abs(pcm[i]); if (a > peak) peak = a; sum += pcm[i] * pcm[i]; }
+  return { label, song: clean(bp), count: lines.length, hash: fnv(lines.join(';')), duration: r.duration,
+    ...(full ? { events: lines.slice(0, 60) } : {}), pcm: { n: pcm.length, peak, rms: Math.sqrt(sum / pcm.length), stride: Array.from({ length: Math.floor(pcm.length / 9973) }, (_, k) => pcm[k * 9973]), strideR: Array.from({ length: Math.floor(pcm.length / 9973) }, (_, k) => r.R[k * 9973]) } };
+};
+const renders = [];
+const GOLD = ['#sunset-drive', '#birthday-song', '#road-trip&style=chip&busy=0.8', '#song:road-trip&length=short', '#song:quiet-owl-7&length=short&gen=2', '#song:neon-tide-3&style=jazz&length=short&gen=2', '#song:dusty-kite-9&style=funk&length=short&gen=2'];
+for (const link of GOLD) {
+  const d = decodeShare(link);
+  const bp = d.kind === 'melody' ? melodySong({ ...d.params, progression: d.params.progression || undefined, ending: true }) : d.song;
+  renders.push(caseOf(link, bp, renders.length < 2));
+}
+for (const style of STYLE_IDS) for (const gen of [1, 3]) renders.push(caseOf(`${style} gen${gen}`, songFromTag(`render-${style}`, { length: 'short', style, gen })));
+renders.push(caseOf('jingle', jingle({ style: 'synthwave', seed: 1 })));
+renders.push(caseOf('jingle funk', jingle({ style: 'funk', seed: 3, length: 12, hit: 4.2 })));
+renders.push(caseOf('melody jazz', melodySong({ style: 'jazz', seed: 'walk', bars: 8, drums: 'none', ending: false })));
+renders.push(caseOf('swung-sparkle', { ...songFromTag('swing-x', { length: 'short', style: 'lofi', gen: 3 }) }));
+write('renders.json', renders);
+console.log('render vectors:', renders.length, 'cases');
+
+// ── file formats: the MIDI file and WAV header of a few songs ───────────────────────────────────────────────
+const { toMidi } = await import('../lib/midi.mjs');
+const { encodeWav } = await import('../lib/wav.mjs');
+const hex = (u8) => Buffer.from(u8).toString('hex');
+write('files.json', [['pop', 'file-a'], ['jazz', 'file-b'], ['rock', 'file-c'], ['funk', 'file-d']].map(([style, tag]) => {
+  const bp = songFromTag(tag, { length: 'short', style, gen: 3 });
+  const r = render(bp);
+  const wav = encodeWav(r.L, r.R);
+  return { song: clean(bp), midi: hex(toMidi(r.events, r.bpm, bp.title)), wavLen: wav.length, wavHead: hex(wav.subarray(0, 44)), wavSampleHex: hex(wav.subarray(44 + 4 * 50000, 44 + 4 * 50050)) };
+}));
+console.log('file vectors written');
