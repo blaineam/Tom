@@ -37,9 +37,9 @@ public final class Radio {
     }
 
     /// Switch station and start playing. A fresh seed gives different songs each time you tune in.
-    public func tune(to s: StationInfo) {
+    public func tune(to s: StationInfo, seed fixed: String? = nil) {
         station = s
-        seed = UUID().uuidString
+        seed = fixed ?? UUID().uuidString
         index = 0
         upcoming = [:]
         play(index: 0, quickStart: true)

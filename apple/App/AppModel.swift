@@ -65,6 +65,7 @@ final class AppModel {
         player.onFinish = { [weak self] in self?.songEnded() }
         renderMelody(autoplay: false)
         plus.start()
+        applyScreenshotScene()
         if let d = UserDefaults.standard.data(forKey: blueprintKey), let v = try? JSONDecoder().decode(JSONValue.self, from: d) {
             blueprint = Blueprint(root: v); renderComposer(autoplay: false)
         }
@@ -269,4 +270,36 @@ extension AppModel {
         do { let nb = try Tom.makeBlock(kind); if blueprint == nil { composeNew() }; change { $0.insert(nb, after: self.selectedBlock) }; selectedBlock = BlockInfo(raw: nb).id } catch { composerError = error.localizedDescription }
     }
     func clearComposer() { composeTask?.cancel(); blueprint = nil; composed = nil; starts = []; selectedBlock = nil; UserDefaults.standard.removeObject(forKey: blueprintKey); if source == .composer { player.stop() } }
+}
+
+
+// MARK: screenshots and QA
+extension AppModel {
+    /// `-TomScene melody|composer|radio|songs` (with `-TomSilent YES`) opens a fixed, silent, deterministic screen for
+    /// the screenshot and QA runs in the Hank guest. Does nothing without the argument.
+    func applyScreenshotScene() {
+        let d = UserDefaults.standard
+        guard let scene = d.string(forKey: "TomScene") else { return }
+        if d.bool(forKey: "TomSilent") { player.volume = 0 }
+        switch scene {
+        case "melody":
+            if let (_, r) = try? Tom.melody(tag: "sunset-drive") { recipe = r }
+            tab = .melody; renderMelody(autoplay: true)
+        case "composer":
+            if let s = try? Tom.song(tag: "golden-hour", length: "short", style: d.string(forKey: "TomStyle") ?? "pop") {
+                blueprint = Blueprint(song: s)
+                selectedBlock = blueprint?.blocks.first { $0.kind == "chorus" }?.id
+                tab = .composer; renderComposer(autoplay: true)
+            }
+        case "radio":
+            tab = .radio
+            if let st = stations.first(where: { $0.id == (d.string(forKey: "TomStation") ?? "jazz") }) { source = .radio; configureTransport(); radio.tune(to: st, seed: "screenshots") }
+        case "songs":
+            tab = .songs
+            for (tag, style) in [("moonlit-harbor", "lofi"), ("quiet-owl-7", "jazz"), ("neon-tide-3", "synthwave")] {
+                if let s = try? Tom.song(tag: tag, length: "short", style: style) { library.save(s) }
+            }
+        default: break
+        }
+    }
 }
