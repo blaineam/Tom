@@ -76,8 +76,8 @@ struct RadioView: View {
             let saved = model.library.contains(now.song.link)
             Button { model.library.toggle(now.song); Haptics.good() } label: { Image(systemName: saved ? "heart.fill" : "heart").font(.title3).foregroundStyle(saved ? Theme.accent : Theme.ink).frame(width: 44, height: 44) }
                 .accessibilityLabel(saved ? "Remove from Songs" : "Save to Songs")
-            ShareLink(item: model.shareURL(now.song), subject: Text(now.song.title)) { Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44) }
-                .accessibilityLabel("Share this song")
+            Button { model.exporting = now } label: { Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44) }
+                .accessibilityLabel("Share or export this song")
         }
         .buttonStyle(.plain).foregroundStyle(Theme.ink)
     }

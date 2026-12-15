@@ -70,3 +70,28 @@ import Testing
         #expect(throws: TomError.self) { try Tom.timeline(bp) }
     }
 }
+
+@Suite struct ExportTests {
+    @Test func exactLengthLoopAndStudioWav() throws {
+        let s = try Tom.song(tag: "export-swift", length: "short", style: "pop")
+        let exact = try Tom.render(s, exactSeconds: 75)
+        #expect(exact.left.count == 75 * 44100)
+        let loop = try Tom.renderLoop(try Tom.song(tag: "export-loop", length: "loop", style: "pop"))
+        #expect(loop.left.count > 44100 * 5)
+        let w = exact.wav24()
+        #expect(w.count == 44 + exact.left.count * 6 && w.prefix(4) == Data("RIFF".utf8))
+        #expect(throws: TomError.self) { try Tom.render(s, exactSeconds: 2) }
+    }
+}
+
+@Suite struct StemTests {
+    @Test func stemsAreAlignedAndDifferent() throws {
+        let bp = try #require(Blueprint(song: try Tom.song(tag: "stems-swift", length: "short", style: "rock")))
+        let stems = try Tom.stems(of: bp)
+        #expect(stems.map(\.name) == ["Drums", "Bass", "Harmony", "Melody"])
+        #expect(Set(stems.map { $0.song.left.count }).count == 1)
+        let energy = stems.map { $0.song.left.reduce(0) { $0 + Double($1 * $1) } }
+        #expect(energy.allSatisfy { $0 > 0 })
+        #expect(Set(energy.map { Int($0) }).count == 4)
+    }
+}

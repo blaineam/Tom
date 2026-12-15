@@ -172,3 +172,24 @@ extension Tom {
 }
 
 extension Blueprint { public init(root: JSONValue) { self.root = root } }
+
+extension Tom {
+    /// Optional paid export: four stems (drums, bass, harmony, melody), each the whole song with the other layers switched off,
+    /// all exactly the same length so they line up in any editor. The ending chord is in every stem to keep them aligned.
+    public static func stems(of b: Blueprint) throws -> [(name: String, song: RenderedSong)] {
+        let groups: [(String, Set<String>, Bool)] = [
+            ("Drums", ["crash", "riser"], true), ("Bass", ["bass"], false),
+            ("Harmony", ["pad", "arp"], false), ("Melody", ["lead", "counter", "bells", "octaves"], false),
+        ]
+        return try groups.map { name, keep, drums in
+            var s = b
+            s.blocks = s.blocks.map { blk in
+                var n = blk
+                for (k, _) in Blueprint.layerLabels { n.setLayer(k, keep.contains(k) && blk.layer(k)) }
+                if !drums { n.setLayerText("drums", "none") }
+                return n
+            }
+            return (name, try render(blueprint: s))
+        }
+    }
+}

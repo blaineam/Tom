@@ -1,0 +1,99 @@
+import Foundation
+import Observation
+import StoreKit
+import TomKit
+
+/// What the optional paid layer adds. Everything else, including every sound, style, dial, save and a basic WAV/MIDI
+/// export, stays free.
+enum PlusFeature: String, CaseIterable, Identifiable {
+    case exactLength, loop, stems, studioWav, shortcuts
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .exactLength: "Fit to an exact length"
+        case .loop: "Seamless loops"
+        case .stems: "Stems"
+        case .studioWav: "Studio-quality WAV"
+        case .shortcuts: "Shortcuts: make a song"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .exactLength: "Make a song land on exactly 30 seconds, 60 seconds or any length you need for a video or a podcast."
+        case .loop: "Export a loop that repeats with no click or gap, for games and apps."
+        case .stems: "Drums, bass, harmony and melody as separate, aligned audio files for your editor."
+        case .studioWav: "24-bit audio files with room to mix."
+        case .shortcuts: "A Shortcuts action that writes a song and hands you the audio file."
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .exactLength: "timer"
+        case .loop: "repeat"
+        case .stems: "square.stack.3d.up"
+        case .studioWav: "waveform.badge.plus"
+        case .shortcuts: "bolt.fill"
+        }
+    }
+}
+
+/// Whether the optional paid features are on. Two sources unlock them: Tom's own purchase, and the Miller Suite
+/// (wired by `SuiteSource`, nil until the Suite registry carries Tom). Prices are never in this code: they come from
+/// StoreKit at the moment of purchase.
+@MainActor @Observable
+final class PlusAccess {
+    static let productIDs = ["com.blainemiller.Tom.plus"]
+
+    private(set) var isUnlocked = false
+    private(set) var products: [Product] = []
+    private(set) var isWorking = false
+    var message: String?
+    /// Set by the app when the Suite unlock is available.
+    var suiteUnlocked = false { didSet { recompute() } }
+    private var ownUnlocked = false { didSet { recompute() } }
+    private var updates: Task<Void, Never>?
+
+    init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TOM_PLUS"] == "1" { ownUnlocked = true }
+        #endif
+    }
+
+    func start() {
+        guard updates == nil else { return }
+        updates = Task { [weak self] in
+            for await result in Transaction.updates {
+                if case .verified(let tx) = result { await tx.finish() }
+                await self?.refresh()
+            }
+        }
+        Task { await refresh(); await loadProducts() }
+    }
+
+    func refresh() async {
+        var own = false
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let tx) = result, Self.productIDs.contains(tx.productID), tx.revocationDate == nil { own = true }
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TOM_PLUS"] == "1" { own = true }
+        #endif
+        ownUnlocked = own
+    }
+
+    func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { $0.price < $1.price } }
+
+    func buy(_ p: Product) async {
+        isWorking = true; defer { isWorking = false }
+        do {
+            if case .success(let r) = try await p.purchase(), case .verified(let tx) = r { await tx.finish(); await refresh() }
+        } catch { message = error.localizedDescription }
+    }
+
+    func restore() async {
+        isWorking = true; defer { isWorking = false }
+        do { try await AppStore.sync(); await refresh(); if !isUnlocked { message = "No earlier purchase found for this Apple account." } } catch { message = error.localizedDescription }
+    }
+
+    private func recompute() { isUnlocked = ownUnlocked || suiteUnlocked }
+}

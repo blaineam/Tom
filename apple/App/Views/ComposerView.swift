@@ -50,9 +50,7 @@ struct ComposerView: View {
                     Button { model.finishArrangement(reroll: true) } label: { Label("Re-roll everything unlocked", systemImage: "dice") }
                     if let s = model.composed?.song {
                         Divider()
-                        ShareLink(item: model.shareURL(s)) { Label("Share link", systemImage: "link") }
-                        if let wav = model.export(model.composed!, midi: false) { ShareLink(item: wav) { Label("Audio file (WAV)", systemImage: "waveform") } }
-                        if let mid = model.export(model.composed!, midi: true) { ShareLink(item: mid) { Label("MIDI file", systemImage: "pianokeys") } }
+                        Button { model.exporting = model.composed } label: { Label("Share and export…", systemImage: "square.and.arrow.up") }
                         Button { model.library.save(s); Haptics.good() } label: { Label("Save to Songs", systemImage: "heart") }
                     }
                     Divider()

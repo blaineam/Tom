@@ -3,13 +3,19 @@ import Observation
 import SwiftUI
 import TomKit
 
+struct PaywallRequest: Identifiable { let id = UUID(); let feature: PlusFeature? }
+
 enum AppTab: Hashable { case melody, composer, radio, songs }
 
 @MainActor @Observable
 final class AppModel {
+    static let shared = AppModel()
     let player = Player()
     let radio: Radio
     let library = Library()
+    let plus = PlusAccess()
+    var paywall: PaywallRequest?
+    var exporting: RenderedSong?
     let styles: [StyleInfo]
     let stations: [StationInfo]
     let blockTypes = Tom.blockTypes()
@@ -58,6 +64,7 @@ final class AppModel {
         }
         player.onFinish = { [weak self] in self?.songEnded() }
         renderMelody(autoplay: false)
+        plus.start()
         if let d = UserDefaults.standard.data(forKey: blueprintKey), let v = try? JSONDecoder().decode(JSONValue.self, from: d) {
             blueprint = Blueprint(root: v); renderComposer(autoplay: false)
         }

@@ -169,6 +169,18 @@ pub struct TomAudio { r: Rendered, title: String }
     if let Err(e) = crate::blueprint::validate(&sg) { return fail(e); }
     match render(&sg) { Ok(r) => Box::into_raw(Box::new(TomAudio { r, title: sg.title.clone() })), Err(e) => fail(e) }
 }
+fn render_with(song: *const c_char, error: *mut *mut c_char, f: &dyn Fn(&Song) -> Result<Rendered, String>) -> *mut TomAudio {
+    let fail = |m: String| { if !error.is_null() { unsafe { *error = CString::new(m).unwrap().into_raw() }; } std::ptr::null_mut() };
+    let Some(sj) = cstr(song) else { return fail("no song".into()) };
+    let sg = match parse(sj).and_then(|j| Song::from_json(&j)) { Ok(x) => x, Err(e) => return fail(e) };
+    match f(&sg) { Ok(r) => Box::into_raw(Box::new(TomAudio { r, title: sg.title.clone() })), Err(e) => fail(e) }
+}
+/// Optional paid export: the song fitted to exactly `seconds`.
+#[no_mangle] pub extern "C" fn tom_render_exact(song: *const c_char, seconds: f64, error: *mut *mut c_char) -> *mut TomAudio { render_with(song, error, &|s| crate::export::render_exact(s, seconds)) }
+/// Optional paid export: one seamless loop of the song.
+#[no_mangle] pub extern "C" fn tom_render_loop(song: *const c_char, error: *mut *mut c_char) -> *mut TomAudio { render_with(song, error, &|s| crate::export::render_loop(s)) }
+#[no_mangle] pub extern "C" fn tom_audio_wav24(a: *const TomAudio) -> *mut TomBytes { let a = unsafe { &*a }; Box::into_raw(Box::new(TomBytes(crate::export::encode_wav24(&a.r.l, &a.r.r, 44100)))) }
+
 #[no_mangle] pub extern "C" fn tom_audio_free(a: *mut TomAudio) { if !a.is_null() { drop(unsafe { Box::from_raw(a) }); } }
 #[no_mangle] pub extern "C" fn tom_audio_frames(a: *const TomAudio) -> usize { unsafe { &*a }.r.l.len() }
 #[no_mangle] pub extern "C" fn tom_audio_left(a: *const TomAudio) -> *const f32 { unsafe { &*a }.r.l.as_ptr() }

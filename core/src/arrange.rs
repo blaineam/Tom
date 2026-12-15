@@ -18,6 +18,7 @@ pub struct Event { pub track: String, pub voice: String, pub midi: Option<f64>, 
 #[derive(Clone, Debug, Default)]
 pub struct Do { pub tone: Option<f64>, pub tail: Option<f64>, pub open: Option<bool>, pub lp: Option<f64>, pub bus: Option<&'static str> }
 
+#[derive(Debug)]
 pub struct Rendered { pub l: Sig, pub r: Sig, pub duration: f64, pub bpm: f64, pub events: Vec<Event> }
 
 pub struct Ctx {

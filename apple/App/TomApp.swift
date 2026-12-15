@@ -3,7 +3,7 @@ import TomKit
 
 @main
 struct TomApp: App {
-    @State private var model = AppModel()
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup {
@@ -38,6 +38,8 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .animation(.snappy, value: model.player.song != nil)
+        .sheet(item: $model.paywall) { PaywallView(highlight: $0.feature) }
+        .sheet(item: Binding(get: { model.exporting.map { ExportItem(rendered: $0) } }, set: { if $0 == nil { model.exporting = nil } })) { ExportSheet(rendered: $0.rendered, blueprint: model.blueprint) }
         .alert("Tom", isPresented: Binding(get: { model.message != nil && model.tab != .songs }, set: { if !$0 { model.message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.message ?? "") }
@@ -49,3 +51,5 @@ struct RootView: View {
             .background(Theme.body)
     }
 }
+
+struct ExportItem: Identifiable { let rendered: RenderedSong; var id: String { rendered.song.link } }
