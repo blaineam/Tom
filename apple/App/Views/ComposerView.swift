@@ -12,6 +12,7 @@ struct ComposerView: View {
                 if let bp = model.blueprint {
                     header(bp)
                     timelineCard(bp)
+                    MixerCard()
                     if let id = model.selectedBlock, let blk = bp.blocks.first(where: { $0.id == id }) { Inspector(block: blk, blueprint: bp) }
                     else { Text("Tap a block to change what it plays.").font(.footnote).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.vertical, 8) }
                 } else { empty }
@@ -198,5 +199,37 @@ private struct FlowChips: View {
                 }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
+    }
+}
+
+
+/// Optional paid: levels, mute and solo for the four parts while the song plays.
+private struct MixerCard: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        @Bindable var model = model
+        Card(title: "Mixer") {
+            if model.mixerOn {
+                ForEach(Array(model.mixerStems.enumerated()), id: \.offset) { i, part in
+                    HStack(spacing: 10) {
+                        Text(part.name).font(.subheadline.weight(.medium)).frame(width: 74, alignment: .leading)
+                        Slider(value: Binding(get: { Double(model.mix.channels[i].level) }, set: { model.mix.channels[i].level = Float($0); model.applyMix() }), in: 0...1.2).tint(Theme.accent)
+                        toggle("M", on: model.mix.channels[i].muted, label: "Mute \(part.name)") { model.mix.channels[i].muted.toggle(); model.applyMix() }
+                        toggle("S", on: model.mix.channels[i].solo, label: "Solo \(part.name)") { model.mix.channels[i].solo.toggle(); model.applyMix() }
+                    }
+                }
+                Button("Close the mixer") { model.closeMixer() }.buttonStyle(SoftButtonStyle())
+            } else {
+                Text("Turn the drums, bass, harmony and melody up or down, mute them or solo them while the song plays.").font(.footnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                Button { model.openMixer() } label: { Label(model.plus.isUnlocked ? "Open the mixer" : "Open the mixer (optional extra)", systemImage: model.plus.isUnlocked ? "slider.vertical.3" : "lock") }
+                    .buttonStyle(SoftButtonStyle()).disabled(model.composed == nil)
+            }
+        }
+    }
+    private func toggle(_ t: String, on: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button { action(); Haptics.tick() } label: {
+            Text(t).font(.caption.weight(.bold)).frame(width: 30, height: 28)
+                .foregroundStyle(on ? Theme.onAccent : Theme.ink).background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 7))
+        }.buttonStyle(.plain).accessibilityLabel(label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

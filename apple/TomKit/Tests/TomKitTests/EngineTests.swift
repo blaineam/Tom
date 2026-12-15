@@ -109,3 +109,22 @@ import Testing
         #expect(try Tom.timeline(Blueprint(song: back)!).seconds == (try Tom.timeline(bp)).seconds)
     }
 }
+
+@Suite struct MixerTests {
+    @Test func soloMuteAndLevelsShapeTheMix() throws {
+        let bp = try #require(Blueprint(song: try Tom.song(tag: "mixer-check", length: "short", style: "pop")))
+        let stems = try Tom.stems(of: bp).map(\.song)
+        var m = StemMix(count: stems.count)
+        let all = try #require(Tom.mix(stems, with: m))
+        #expect(all.left.count == stems[0].left.count)
+        m.channels[0].muted = true
+        #expect(m.gains()[0] == 0 && m.gains()[1] == 1)
+        m.channels[2].solo = true
+        #expect(m.gains() == [0, 0, 1, 0])
+        m.channels[2].level = 0.5
+        let solo = try #require(Tom.mix(stems, with: m))
+        let probe = stems[2].left.indices.first { abs(stems[2].left[$0]) > 0.01 } ?? 0
+        #expect(abs(solo.left[probe] - stems[2].left[probe] * 0.5) < 1e-6)
+        #expect(Tom.mix(Array(stems.dropLast()), with: m) == nil)
+    }
+}

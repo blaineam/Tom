@@ -38,6 +38,10 @@ final class AppModel {
     // Composer
     var blueprint: Blueprint?
     var composed: RenderedSong?
+    /// The optional live mixer: the four stems, and the levels, mutes and solos over them.
+    var mixerStems: [(name: String, song: RenderedSong)] = []
+    var mix = StemMix(count: 4)
+    var mixerOn = false
     var starts: [Double] = []
     var selectedBlock: String?
     var composerError: String?
@@ -237,6 +241,7 @@ extension AppModel {
             let (r, tl) = try await Task.detached(priority: .userInitiated) { (try Tom.render(blueprint: b), try Tom.timeline(b)) }.value
             if Task.isCancelled { return }
             composerError = nil; composed = r; starts = tl.starts
+            mixerOn = false; mixerStems = []   // the song changed, so the stems are stale
             if let d = try? JSONEncoder().encode(b.root) { UserDefaults.standard.set(d, forKey: blueprintKey) }
             if autoplay { source = .composer; configureTransport(); player.subtitle = "Composer"; player.load(r) }
             else if source == .composer, player.song != nil, player.song?.song.title != "solo" { player.replace(with: r) }
@@ -247,6 +252,25 @@ extension AppModel {
         guard let c = composed else { return }
         if source == .composer, player.song?.song.link == c.song.link { player.toggle(); return }
         source = .composer; configureTransport(); player.subtitle = "Composer"; player.load(c)
+    }
+
+    /// Optional paid: opens the live mixer (renders the stems once) and plays the mix.
+    func openMixer() {
+        guard plus.isUnlocked else { paywall = PaywallRequest(feature: .mixer); return }
+        guard let b = blueprint else { return }
+        Task {
+            do {
+                let parts = try await Task.detached(priority: .userInitiated) { try Tom.stems(of: b) }.value
+                mixerStems = parts; mix = StemMix(count: parts.count); mixerOn = true
+                applyMix(restart: true)
+            } catch { composerError = error.localizedDescription }
+        }
+    }
+    func closeMixer() { mixerOn = false; mixerStems = []; if source == .composer, let c = composed { player.replace(with: c) } }
+    func applyMix(restart: Bool = false) {
+        guard mixerOn, let m = Tom.mix(mixerStems.map(\.song), with: mix) else { return }
+        if restart || player.song?.song.link != m.song.link { source = .composer; configureTransport(); player.subtitle = "Composer · mixer"; player.load(m) }
+        else { player.replace(with: m) }
     }
 
     func playBlock(_ id: String) {
