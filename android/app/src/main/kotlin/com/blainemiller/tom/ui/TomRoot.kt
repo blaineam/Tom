@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -51,6 +52,7 @@ private data class Destination(val tab: AppTab, val label: String, val icon: and
 
 private val destinations = listOf(
     Destination(AppTab.Melody, "Melody", Icons.Filled.MusicNote),
+    Destination(AppTab.Composer, "Composer", Icons.Filled.Layers),
     Destination(AppTab.Radio, "Radio", Icons.Filled.Radio),
     Destination(AppTab.Songs, "Songs", Icons.Filled.LibraryMusic),
 )
@@ -65,6 +67,7 @@ fun TomRoot(model: AppModel) {
     // Predictive back: from Radio or Songs, back goes to the Melody Machine before leaving the app.
     BackHandler(enabled = model.tab != AppTab.Melody) { model.tab = AppTab.Melody }
 
+    model.exporting?.let { ExportSheet(model, it) { model.exporting = null } }
     Scaffold(
         containerColor = Palette.body,
         bottomBar = {
@@ -95,10 +98,11 @@ fun TomRoot(model: AppModel) {
                 }
             }
             Column(Modifier.weight(1f).fillMaxSize()) {
-                val title = when (model.tab) { AppTab.Melody -> "Melody Machine"; AppTab.Radio -> "Radio"; AppTab.Songs -> "Songs" }
+                val title = when (model.tab) { AppTab.Melody -> "Melody Machine"; AppTab.Composer -> "Composer"; AppTab.Radio -> "Radio"; AppTab.Songs -> "Songs" }
                 Text(title, style = MaterialTheme.typography.headlineSmall, color = Palette.ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
                 when (model.tab) {
                     AppTab.Melody -> MelodyScreen(model, wide = twoColumn, modifier = Modifier.weight(1f))
+                    AppTab.Composer -> ComposerScreen(model, Modifier.weight(1f))
                     AppTab.Radio -> RadioScreen(model, Modifier.weight(1f))
                     AppTab.Songs -> SongsScreen(model, Modifier.weight(1f))
                 }

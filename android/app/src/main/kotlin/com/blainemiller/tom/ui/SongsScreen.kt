@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -147,6 +148,7 @@ private fun SavedRow(model: AppModel, s: SavedSong, onRename: () -> Unit, onShar
             IconButton({ menu = true }, Modifier.size(52.dp)) { Icon(Icons.Filled.MoreVert, "More for ${s.title}", tint = Palette.muted) }
             DropdownMenu(menu, { menu = false }, containerColor = Palette.panel2) {
                 DropdownMenuItem({ Text("Share link") }, { menu = false; onShare() }, leadingIcon = { Icon(Icons.Filled.Link, null) })
+                DropdownMenuItem({ Text("Edit in Composer") }, { menu = false; model.open(s.link, edit = true) }, leadingIcon = { Icon(Icons.Filled.Layers, null) })
                 DropdownMenuItem({ Text("Rename") }, { menu = false; onRename() }, leadingIcon = { Icon(Icons.Filled.Edit, null) })
                 DropdownMenuItem({ Text("Remove", color = Palette.danger) }, { menu = false; model.library.remove(s.link) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Palette.danger) })
             }

@@ -35,6 +35,11 @@ object NativeCore {
     @JvmStatic external fun songLink(song: ByteArray): ByteArray
     @JvmStatic external fun validate(song: ByteArray): ByteArray
 
+    @JvmStatic external fun makeBlock(kind: ByteArray): ByteArray
+    @JvmStatic external fun autoBlock(song: ByteArray, block: ByteArray, seed: ByteArray, rich: Boolean): ByteArray
+    @JvmStatic external fun autoFill(song: ByteArray, seed: ByteArray, reroll: Boolean, length: ByteArray, rich: Boolean): ByteArray
+    @JvmStatic external fun blockTypes(): ByteArray
+
     @JvmStatic external fun renderOpen(song: ByteArray, errorOut: Array<ByteArray?>): Long
     @JvmStatic external fun renderClose(handle: Long)
     @JvmStatic external fun frames(handle: Long): Int

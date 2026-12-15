@@ -88,6 +88,6 @@ fun TransportRow(model: AppModel, song: RenderedSong, withSkip: Boolean, canGoBa
         IconButton({ model.toggleSaved(song.song) }, Modifier.size(52.dp)) {
             Icon(if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (isSaved) "Remove from Songs" else "Save to Songs", tint = if (isSaved) Palette.accent else Palette.ink)
         }
-        IconButton({ Sharing.shareLink(context, LinkParser.shareUrl(song.song.link), song.song.title) }, Modifier.size(52.dp)) { Icon(Icons.Filled.Share, "Share this song", tint = Palette.ink) }
+        IconButton({ model.exporting = song }, Modifier.size(52.dp)) { Icon(Icons.Filled.Share, "Share or export this song", tint = Palette.ink) }
     }
 }

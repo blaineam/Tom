@@ -56,3 +56,14 @@ fun clock(seconds: Double): String {
     val s = seconds.coerceAtLeast(0.0).toInt()
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
+
+/** Colour of a block on the Composer's timeline: cool blues and greens, a soft red for builds, lilac for breaks. */
+fun blockColor(kind: String): Color = when (kind) {
+    "intro" -> Color(0xFF739ED1)
+    "verse" -> Color(0xFF5CB8B3)
+    "build" -> Color(0xFFF28080)
+    "chorus" -> Palette.accent
+    "break" -> Color(0xFFB38CF2)
+    "outro" -> Color(0xFF8C99BF)
+    else -> Color.White.copy(alpha = 0.85f)
+}

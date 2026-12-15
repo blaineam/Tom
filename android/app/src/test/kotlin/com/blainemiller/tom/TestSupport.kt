@@ -24,7 +24,7 @@ class FakeBackend : CoreBackend {
     var decodeResult: String = """{"kind":"none"}"""
 
     private fun songJson(title: String, link: String, extra: String = "") =
-        """{"song":{"title":"$title","style":"pop","key":"C","mode":"major","bpm":108,"notes":[1,2]},"link":"$link","title":"$title"$extra}"""
+        """{"song":{"title":"$title","style":"pop","key":"C","mode":"major","bpm":108,"notes":[1,2],"blocks":[{"id":"b0","type":"intro","bars":4,"layers":{"pad":true},"melody":{"density":0.5},"locked":false},{"id":"b1","type":"verse","bars":8,"layers":{"bass":true},"melody":{},"locked":false},{"id":"b2","type":"hit","bars":1,"layers":{},"melody":{},"locked":false}]},"link":"$link","title":"$title"$extra}"""
     private fun recipe(tag: String) =
         """{"style":"pop","key":"C","mode":"major","bpm":108,"bars":8,"density":0.5,"syncopation":0.3,"contour":"arch","form":"AABA","octave":1,"progression":"","chords":true,"bass":true,"drums":"light","sound":"","tag":"$tag","link":"#$tag&bpm=108"}"""
 
@@ -42,8 +42,12 @@ class FakeBackend : CoreBackend {
     override fun radioTrack(station: String, seed: String, n: Long, quick: Boolean): String { calls += "radio:$station:$n"; return songJson("Track $n", "#song:$station-$seed-$n") }
     override fun randomTag(seed: String) = "tag-" + seed.take(4)
     override fun catalog() = """{"styles":[{"id":"pop","name":"Pop","blurb":"Bright","key":"C","mode":"major","bpm":108,"color":"#ffb000"},{"id":"jazz","name":"Jazz","blurb":"Warm","key":"F","mode":"dorian","bpm":96,"color":"#4aa3df"}],"stations":[{"id":"mix","name":"Mix"},{"id":"jazz","name":"Jazz"}]}"""
-    override fun songLink(songJson: String) = "{}"
-    override fun validate(songJson: String) = """{"ok":true}"""
+    override fun songLink(songJson: String) = songJson.let { """{"song":$it,"link":"#song=edited","title":"Edited"}""" }
+    override fun validate(songJson: String) = """{"ok":true,"seconds":12.5,"starts":[0.0,6.0,12.0]}"""
+    override fun makeBlock(kind: String) = """{"block":{"id":"new-$kind","type":"$kind","bars":8,"layers":{"pad":true},"melody":{},"locked":false}}"""
+    override fun autoBlock(songJson: String, blockJson: String, seed: String, rich: Boolean) = """{"block":{"id":"b1","type":"verse","bars":4,"layers":{"bass":true,"lead":true},"melody":{"density":0.9},"locked":false}}"""
+    override fun autoFill(songJson: String, seed: String, reroll: Boolean, length: String, rich: Boolean) = """{"song":{"title":"Filled","style":"pop","key":"C","mode":"major","bpm":100,"blocks":[{"id":"b0","type":"intro","bars":4},{"id":"hit","type":"hit","bars":1}]}}"""
+    override fun blockTypes() = """[{"id":"intro","bars":8,"energy":1},{"id":"verse","bars":16,"energy":2},{"id":"hit","bars":1,"energy":3}]"""
     override fun render(songJson: String): RenderedAudio {
         failRender?.let { throw TomException(it) }
         calls += "render"

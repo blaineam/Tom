@@ -18,6 +18,10 @@ interface CoreBackend {
     fun catalog(): String
     fun songLink(songJson: String): String
     fun validate(songJson: String): String
+    fun makeBlock(kind: String): String
+    fun autoBlock(songJson: String, blockJson: String, seed: String, rich: Boolean): String
+    fun autoFill(songJson: String, seed: String, reroll: Boolean, length: String, rich: Boolean): String
+    fun blockTypes(): String
 
     /** Throws [TomException] with the engine's message when the song cannot be rendered. */
     fun render(songJson: String): RenderedAudio
@@ -43,6 +47,10 @@ class JniBackend : CoreBackend {
     override fun catalog() = s(NativeCore.catalog())
     override fun songLink(songJson: String) = s(NativeCore.songLink(bn(songJson)))
     override fun validate(songJson: String) = s(NativeCore.validate(bn(songJson)))
+    override fun makeBlock(kind: String) = s(NativeCore.makeBlock(bn(kind)))
+    override fun autoBlock(songJson: String, blockJson: String, seed: String, rich: Boolean) = s(NativeCore.autoBlock(bn(songJson), bn(blockJson), bn(seed), rich))
+    override fun autoFill(songJson: String, seed: String, reroll: Boolean, length: String, rich: Boolean) = s(NativeCore.autoFill(bn(songJson), bn(seed), reroll, bn(length), rich))
+    override fun blockTypes() = s(NativeCore.blockTypes())
 
     private inline fun <T> withRender(songJson: String, use: (Long) -> T): T {
         val err = arrayOfNulls<ByteArray>(1)

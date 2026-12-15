@@ -20,3 +20,20 @@ class RecipeStore(directory: File) {
         } catch (_: Exception) { /* not worth a crash */ }
     }
 }
+
+/** Remembers the Composer's song between launches (composer-blueprint.json). */
+class BlueprintStore(directory: File) {
+    private val file = File(directory, "composer-blueprint.json")
+
+    fun load(): com.blainemiller.tom.engine.Blueprint? = try { com.blainemiller.tom.engine.Blueprint.parse(file.readText()) } catch (_: Exception) { null }
+
+    fun save(b: com.blainemiller.tom.engine.Blueprint?) {
+        try {
+            if (b == null) { file.delete(); return }
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(b.json)
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        } catch (_: Exception) { /* not worth a crash */ }
+    }
+}

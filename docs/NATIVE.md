@@ -89,7 +89,7 @@ Worktree `~/Worktrees/Tom-native` on `native-apps`; nothing pushed, tagged, or s
 
 ## 5. The Android app (`android/`)
 
-Native Kotlin and Jetpack Compose, no webview, no JS. It matches the Apple app screen for screen: Melody Machine (piano-roll screen, dice, seed, every dial, typed chords, reset), Radio (stations grid, now playing with scrub, previous and next, save, share, history) and Songs (make a song from words, open a link or tag, saved list with rename, remove and share). Status: builds (`assembleDebug` and `assembleRelease`, warnings as errors), 58 unit tests green. Nothing has been run on a phone, an emulator or the Hank guest yet (owner rule: no UI runs on the host Mac).
+Native Kotlin and Jetpack Compose, no webview, no JS. It matches the Apple app screen for screen: Melody Machine, Composer (a built or opened song as a timeline of blocks you edit: length, layers, drums, filter, chords, melody dials, Play this block, Surprise me, Lock, move, copy, delete, Finish my song, Re-roll; saved between launches), (piano-roll screen, dice, seed, every dial, typed chords, reset), Radio (stations grid, now playing with scrub, previous and next, save, share, history) and Songs (make a song from words, open a link or tag, saved list with rename, remove and share). Status: builds (`assembleDebug` and `assembleRelease`, warnings as errors), 80 unit tests green. Nothing has been run on a phone, an emulator or the Hank guest yet (owner rule: no UI runs on the host Mac).
 
 ### Build and test
 
@@ -98,7 +98,7 @@ cd android
 export PATH=$HOME/.cargo/bin:$PATH JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 scripts/build-host.sh                  # once: the JNI shim for this Mac, so unit tests run the real engine on the JVM
 nice ./gradlew assembleDebug           # runs scripts/build-core.sh first (cargo ndk -> libtom_core.a for arm64-v8a and x86_64)
-nice ./gradlew testDebugUnitTest       # 58 tests; EngineTest skips itself if host-out/libtom_jni.dylib is missing
+nice ./gradlew testDebugUnitTest       # 80 tests; EngineTest skips itself if host-out/libtom_jni.dylib is missing
 ```
 
 One Gradle at a time. Homebrew's Rust has no Android targets, so `~/.cargo/bin` goes first on `PATH`. Versions match the other Android apps here (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Media3 1.5.1), minSdk 26.
@@ -115,6 +115,10 @@ One Gradle at a time. Homebrew's Rust has no Android targets, so `~/.cargo/bin` 
 - `TomService` (a Media3 `MediaLibraryService`, foreground type `mediaPlayback`) holds a `MediaLibrarySession` around `TomSessionPlayer`, a `SimpleBasePlayer` that owns no audio and republishes the model's state. It gives the notification, lock-screen and Bluetooth controls (play, pause, scrub, and next and previous for Radio) and Android Auto browse (Radio stations, Saved songs). Media3 only offers next and previous when the playlist has neighbours, so while a station plays the session playlist is placeholder, now playing, placeholder, and a seek onto a placeholder is the skip command.
 - `PlaybackGuard`: audio focus (pause for calls, duck for prompts), pause when headphones unplug, and a partial wake lock while playing so the writer thread keeps running with the screen off. The notification permission is asked for the first time music starts.
 - The app declares no INTERNET permission: Tom never talks to a server.
+
+### Composer and export
+
+`engine/Blueprint.kt` is an immutable blueprint and block model over the song JSON (mirrors Blueprint.swift); `Tom` gained `song(blueprint)`, `render(blueprint)`, `makeBlock`, `autoBlock`, `autoFill`, `timeline` and `blockTypes` over the new core calls. Every edit in the Composer marks the blueprint `edited`, so its link becomes `#song=…` and carries the changes (without that flag the engine rebuilds the song from its tag and the edits are lost on share; the Apple Composer does not set it yet, see the hand-over note). The share and export sheet (Melody, Radio, Songs, Composer) holds the free items only: link, WAV, MIDI, save. The optional extras (exact length, loop, 24-bit, stems) are not wired on Android; their core calls exist but the Android JNI shim does not expose them.
 
 ### Links and storage
 

@@ -107,6 +107,22 @@ FN(jbyteArray, validate)(JNIEnv *env, jclass k, jbyteArray song) {
     (void)k; char *t = cstr(env, song); char *r = tom_validate(t ? t : ""); free(t); return take(env, r);
 }
 
+// ── the Composer ──────────────────────────────────────────────────────────────────────────────────────
+FN(jbyteArray, makeBlock)(JNIEnv *env, jclass k, jbyteArray kind) {
+    (void)k; char *t = cstr(env, kind); char *r = tom_make_block(t ? t : ""); free(t); return take(env, r);
+}
+FN(jbyteArray, autoBlock)(JNIEnv *env, jclass k, jbyteArray song, jbyteArray block, jbyteArray seed, jboolean rich) {
+    (void)k; char *s = cstr(env, song), *b = cstr(env, block), *sd = cstr(env, seed);
+    char *r = tom_auto_block(s ? s : "", b ? b : "", sd ? sd : "", rich == JNI_TRUE);
+    free(s); free(b); free(sd); return take(env, r);
+}
+FN(jbyteArray, autoFill)(JNIEnv *env, jclass k, jbyteArray song, jbyteArray seed, jboolean reroll, jbyteArray length, jboolean rich) {
+    (void)k; char *s = cstr(env, song), *sd = cstr(env, seed), *l = cstr(env, length);
+    char *r = tom_auto_fill(s ? s : "", sd ? sd : "", reroll == JNI_TRUE, l ? l : "full", rich == JNI_TRUE);
+    free(s); free(sd); free(l); return take(env, r);
+}
+FN(jbyteArray, blockTypes)(JNIEnv *env, jclass k) { (void)k; return take(env, tom_block_types()); }
+
 // ── rendering ─────────────────────────────────────────────────────────────────────────────────────────
 // Returns the render handle (0 on failure; errorOut[0] then holds the message).
 FN(jlong, renderOpen)(JNIEnv *env, jclass k, jbyteArray song, jobjectArray errorOut) {

@@ -3,9 +3,13 @@ package com.blainemiller.tom
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.blainemiller.tom.data.BlueprintStore
 import com.blainemiller.tom.data.Library
 import com.blainemiller.tom.data.RadioHistory
 import com.blainemiller.tom.data.RecipeStore
+import com.blainemiller.tom.engine.Blueprint
+import com.blainemiller.tom.engine.BlockInfo
+import com.blainemiller.tom.engine.BlockType
 import com.blainemiller.tom.engine.MelodyRecipe
 import com.blainemiller.tom.engine.RenderedSong
 import com.blainemiller.tom.engine.SharedItem
@@ -25,7 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class AppTab { Melody, Radio, Songs }
+enum class AppTab { Melody, Composer, Radio, Songs }
 
 /**
  * Everything the screens and the media session share, one per process (see TomApp). Mirrors AppModel.swift.
@@ -75,6 +79,27 @@ class AppModel(
     var subtitle by mutableStateOf("Tom")
         private set
 
+    // Composer
+    var blueprint by mutableStateOf<Blueprint?>(null)
+        private set
+    var composed by mutableStateOf<RenderedSong?>(null)
+        private set
+    /** The second each block starts, for the playhead on the timeline. */
+    var starts by mutableStateOf<List<Double>>(emptyList())
+        private set
+    var selectedBlock by mutableStateOf<String?>(null)
+    var composerError by mutableStateOf<String?>(null)
+        private set
+    var isComposing by mutableStateOf(false)
+        private set
+    val blockTypes: List<BlockType>
+    /** The song the export sheet is open for, or null. */
+    var exporting by mutableStateOf<RenderedSong?>(null)
+
+    private val blueprints = BlueprintStore(dataDir)
+    private var composeJob: Job? = null
+    private var soloPlaying = false
+
     private var renderJob: Job? = null
     private var buildJob: Job? = null
 
@@ -82,6 +107,7 @@ class AppModel(
         val cat = tom.catalog()
         styles = cat.styles.map { it.copy(color = SafeColor.safeHex(it.color)) }
         stations = cat.stations
+        blockTypes = tom.blockTypes()
         radio = Radio(tom, player, RadioHistory(dataDir), scope, worker, newSeed)
         recipe = recipes.load() ?: runCatching { tom.melody(tom.randomTag(newSeed())).second }.getOrDefault(recipe)
         player.onFinish = { scope.launch { songEnded() } }
@@ -89,6 +115,7 @@ class AppModel(
         radio.onTrack = { _, st -> subtitle = st?.let { "${it.name} Radio" } ?: "Tom" }
         configureTransport()
         renderMelody(autoplay = false)
+        blueprints.load()?.let { blueprint = it; renderComposer(autoplay = false) }
     }
 
     // ── Melody Machine ────────────────────────────────────────────────────────────────────────────────
@@ -159,13 +186,13 @@ class AppModel(
     // ── Songs and links ───────────────────────────────────────────────────────────────────────────────
 
     /** Play a link (a melody, a whole song or a station) from anywhere: paste box, URL, history, the system. */
-    fun open(link: String) {
+    fun open(link: String, edit: Boolean = false) {
         val text = LinkParser.normalize(link)
         if (text.isEmpty()) return
         try {
             when (val item = tom.decode(text)) {
                 is SharedItem.Melody -> { recipe = item.recipe; tab = AppTab.Melody; renderMelody(autoplay = true) }
-                is SharedItem.Song -> { tab = AppTab.Songs; play(item.song) }
+                is SharedItem.Song -> if (edit) edit(item.song) else { tab = AppTab.Songs; play(item.song) }
                 is SharedItem.Radio -> { stations.firstOrNull { it.id == (item.station ?: "mix") }?.let { tab = AppTab.Radio; tune(it) } }
                 null -> {
                     // A bare phrase is a tag: it makes a melody.
@@ -209,7 +236,7 @@ class AppModel(
         player.nextProvider = when (source) {
             AppTab.Radio -> { { radio.peekNext() } }
             AppTab.Melody -> { { melody } }      // the Melody Machine loops, with no gap
-            AppTab.Songs -> null
+            AppTab.Songs, AppTab.Composer -> null
         }
     }
 
@@ -217,12 +244,15 @@ class AppModel(
         when (source) {
             AppTab.Melody -> { player.seek(0.0); player.play() }
             AppTab.Radio -> radio.next()
-            AppTab.Songs -> Unit
+            AppTab.Songs, AppTab.Composer -> Unit
         }
     }
 
     /** The song on the player right now, for share and save buttons. */
     val current: TomSong? get() = player.state.value.song?.song
+
+    /** A light tick for selecting things. */
+    fun hapticPulse() { hapticTick++ }
 
     fun toggleSaved(song: TomSong) { library.toggle(song); hapticTick++ }
 
@@ -235,4 +265,93 @@ class AppModel(
             File(dir, name).also { it.writeBytes(tom.export(song, midi)) }
         }
     } catch (e: CancellationException) { throw e } catch (e: Exception) { message = "Couldn't prepare the file: ${e.message}"; null }
+
+    // ── Composer ──────────────────────────────────────────────────────────────────────────────────────
+
+    /** Build a brand-new whole song and open it for editing. */
+    fun composeNew(style: String? = null, length: String = "full") {
+        try {
+            blueprint = Blueprint.parse(tom.song(tom.randomTag(), length = length, style = style).json)
+            selectedBlock = null; hapticTick++
+            renderComposer(autoplay = true)
+        } catch (e: Exception) { composerError = e.message }
+    }
+
+    /** Open a song from Songs in the Composer. */
+    fun edit(song: TomSong) {
+        blueprint = Blueprint.parse(song.json); selectedBlock = null; tab = AppTab.Composer
+        renderComposer(autoplay = false)
+    }
+
+    /** Apply an edit to the blueprint; the song is re-rendered shortly after the last change. */
+    fun change(f: (Blueprint) -> Blueprint) {
+        val b = blueprint ?: return
+        blueprint = f(b).markEdited()
+        composeJob?.cancel()
+        composeJob = scope.launch { delay(250); performCompose(autoplay = false) }
+    }
+
+    fun changeBlock(id: String, f: (BlockInfo) -> BlockInfo) = change { it.update(id, f) }
+
+    fun renderComposer(autoplay: Boolean) {
+        composeJob?.cancel()
+        composeJob = scope.launch { performCompose(autoplay) }
+    }
+
+    private suspend fun performCompose(autoplay: Boolean) {
+        val b = blueprint ?: return
+        isComposing = true
+        try {
+            val (r, tl) = withContext(worker) { tom.render(b) to tom.timeline(b) }
+            composerError = null; composed = r; starts = tl.starts
+            blueprints.save(b)
+            if (autoplay) { soloPlaying = false; source = AppTab.Composer; configureTransport(); subtitle = "Composer"; player.load(r) }
+            else if (source == AppTab.Composer && player.state.value.song != null && !soloPlaying) player.replace(r)
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { composerError = e.message ?: "Couldn't write this song." } finally { isComposing = false }
+    }
+
+    fun playComposer() {
+        val c = composed ?: return
+        if (source == AppTab.Composer && !soloPlaying && player.state.value.song?.song?.link == c.song.link) { player.toggle(); return }
+        soloPlaying = false; source = AppTab.Composer; configureTransport(); subtitle = "Composer"; player.load(c)
+    }
+
+    fun playBlock(id: String) {
+        val b = blueprint ?: return
+        scope.launch {
+            try {
+                val r = withContext(worker) { tom.render(b.solo(id)) }
+                soloPlaying = true; source = AppTab.Composer; configureTransport(); subtitle = "Composer · one block"; player.load(r)
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { composerError = e.message }
+        }
+    }
+
+    fun surprise(id: String) {
+        val b = blueprint ?: return
+        val blk = b.blocks.firstOrNull { it.id == id } ?: return
+        try {
+            val n = tom.autoBlock(b, blk.withLocked(false)).withLocked(blk.locked)
+            change { it.update(id) { _ -> n } }; hapticTick++
+        } catch (e: Exception) { composerError = e.message }
+    }
+
+    fun finishArrangement(reroll: Boolean) {
+        val b = blueprint ?: return
+        try { blueprint = tom.autoFill(b, reroll); renderComposer(autoplay = false); hapticTick++ } catch (e: Exception) { composerError = e.message }
+    }
+
+    fun addBlock(kind: String) {
+        try {
+            val nb = tom.makeBlock(kind)
+            if (blueprint == null) composeNew()
+            val after = selectedBlock
+            change { it.insert(nb, after) }
+            selectedBlock = BlockInfo(nb).id
+        } catch (e: Exception) { composerError = e.message }
+    }
+
+    fun clearComposer() {
+        composeJob?.cancel(); blueprint = null; composed = null; starts = emptyList(); selectedBlock = null; blueprints.save(null)
+        if (source == AppTab.Composer) player.stop()
+    }
 }

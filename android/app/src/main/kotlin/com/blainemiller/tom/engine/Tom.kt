@@ -98,6 +98,37 @@ class Tom(private val core: CoreBackend) {
     /** A WAV or MIDI file of the song, rendered on demand (the played copy keeps only audio and notes). */
     fun export(song: TomSong, midi: Boolean): ByteArray = core.export(song.json, midi)
 
+    // ── Composer ──────────────────────────────────────────────────────────────────────────────────────
+
+    /** A blueprint's song, with its link and title, from the engine. */
+    fun song(blueprint: Blueprint): TomSong = song(obj(core.songLink(blueprint.json)))
+
+    fun render(blueprint: Blueprint): RenderedSong = render(song(blueprint))
+
+    fun makeBlock(kind: String): JsonObject = obj(core.makeBlock(kind))["block"] as? JsonObject ?: throw TomException("No block.")
+
+    /** "Surprise me" for one block. */
+    fun autoBlock(blueprint: Blueprint, block: BlockInfo, seed: String = UUID.randomUUID().toString(), rich: Boolean = true): BlockInfo =
+        BlockInfo(obj(core.autoBlock(blueprint.json, block.raw.toString(), seed, rich))["block"] as? JsonObject ?: throw TomException("No block."))
+
+    /** Finish the arrangement (and with [reroll], redo every unlocked block). */
+    fun autoFill(blueprint: Blueprint, reroll: Boolean, length: String = "full", seed: String = UUID.randomUUID().toString()): Blueprint =
+        Blueprint(obj(core.autoFill(blueprint.json, seed, reroll, length, true))["song"] as? JsonObject ?: throw TomException("No song."))
+
+    /** Seconds in all, and the second each block starts. */
+    fun timeline(blueprint: Blueprint): Timeline {
+        val o = obj(core.validate(blueprint.json))
+        return Timeline((o["seconds"] as? JsonPrimitive)?.doubleOrNull ?: 0.0, (o["starts"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull })
+    }
+
+    fun blockTypes(): List<BlockType> {
+        val a = try { Json.parseToJsonElement(core.blockTypes()) as? JsonArray } catch (_: Exception) { null } ?: return emptyList()
+        return a.mapNotNull { e ->
+            val d = e as? JsonObject ?: return@mapNotNull null
+            BlockType((d["id"] as? JsonPrimitive)?.content ?: return@mapNotNull null, (d["bars"] as? JsonPrimitive)?.doubleOrNull?.toInt() ?: return@mapNotNull null)
+        }
+    }
+
     companion object {
         val shared: Tom by lazy { Tom(JniBackend()) }
     }

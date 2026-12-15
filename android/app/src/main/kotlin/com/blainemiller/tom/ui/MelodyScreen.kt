@@ -102,26 +102,9 @@ private fun Screen(model: AppModel) {
 
 @Composable
 private fun ShareMenu(model: AppModel) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
     val m = model.melody
-    Box {
-        IconButton({ open = true }, Modifier.size(52.dp), enabled = m != null) {
-            if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Palette.accent)
-            else Icon(Icons.Filled.Share, "Share and export", tint = if (m != null) Palette.ink else Palette.muted)
-        }
-        DropdownMenu(open, { open = false }, containerColor = Palette.panel2) {
-            if (m != null) {
-                val saved by model.library.songs.collectAsState()
-                val isSaved = saved.any { it.link == m.song.link }
-                DropdownMenuItem({ Text("Share link") }, { open = false; Sharing.shareLink(context, LinkParser.shareUrl(m.song.link), m.song.title) }, leadingIcon = { Icon(Icons.Filled.Link, null) })
-                DropdownMenuItem({ Text("Audio file (WAV)") }, { open = false; scope.launch { busy = true; model.export(m.song, midi = false)?.let { Sharing.shareFile(context, it, "audio/wav") }; busy = false } }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
-                DropdownMenuItem({ Text("MIDI file") }, { open = false; scope.launch { busy = true; model.export(m.song, midi = true)?.let { Sharing.shareFile(context, it, "audio/midi") }; busy = false } }, leadingIcon = { Icon(Icons.Filled.Piano, null) })
-                DropdownMenuItem({ Text(if (isSaved) "Saved to Songs" else "Save to Songs") }, { open = false; model.toggleSaved(m.song) }, leadingIcon = { Icon(if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, null) })
-            }
-        }
+    IconButton({ model.exporting = m }, Modifier.size(52.dp), enabled = m != null) {
+        Icon(Icons.Filled.Share, "Share and export", tint = if (m != null) Palette.ink else Palette.muted)
     }
 }
 
