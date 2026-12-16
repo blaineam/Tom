@@ -64,7 +64,8 @@ pub fn draw(ui: &mut Ui, sh: &mut Shell) {
     rail(ui, sh);
     mini_player(ui, sh);
     egui::CentralPanel::default().frame(egui::Frame::new().fill(c(theme::BODY)).inner_margin(egui::Margin::symmetric(20, 12))).show(ui, |ui| {
-        ui.set_max_width(1180.0);
+        // Cap the content width, but never wider than the panel: `set_max_width` alone overflows a narrow window.
+        ui.set_max_width(ui.available_width().min(1180.0));
         ui.horizontal(|ui| { ui.label(RichText::new(tab_name(sh.model.tab)).size(22.0).strong()); });
         ui.add_space(4.0);
         match sh.model.tab {
