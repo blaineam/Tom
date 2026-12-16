@@ -140,3 +140,7 @@ Everything visual and everything that needs real audio hardware or a system serv
 ### Not built yet
 
 The paid layer (section 3). When it comes, a locked feature must say it is optional, there is no Play Billing (direct Android builds use the licensing worker), and no price is written in the repo.
+
+## 6. Windows and Linux (`desktop/`)
+
+Owner decision 2026-12-15: Tom also ships on Windows and Linux, as one native Rust app (egui window, cpal sound, souvlaki media keys) that links `tom-core` directly. Design, packaging, what is verified where and what remains: [DESKTOP.md](DESKTOP.md). Build and test: `cargo test --manifest-path desktop/Cargo.toml` (headless: no window, no sound card). CI: `.github/workflows/desktop.yml`.

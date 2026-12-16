@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.blainemiller.Tom</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Tom</name>
+  <summary>A free music machine that writes melodies, songs and endless radio</summary>
+  <description>
+    <p>Tom writes music as you listen. Roll a melody from a few words, build a whole song and edit its sections, or tune an endless Radio station. The same words always make the same music, on every device, so a link is a song.</p>
+    <p>Free and open source. No account, no ads, no network: everything stays on your computer.</p>
+  </description>
+  <launchable type="desktop-id">tom.desktop</launchable>
+  <url type="homepage">https://github.com/blaineam/Tom</url>
+  <url type="bugtracker">https://github.com/blaineam/Tom/issues</url>
+  <provides><binary>tom</binary></provides>
+  <categories><category>Audio</category><category>Music</category></categories>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0" date="2026-12-15"/></releases>
+</component>
