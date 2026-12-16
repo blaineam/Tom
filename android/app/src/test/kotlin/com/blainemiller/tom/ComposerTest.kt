@@ -206,6 +206,15 @@ class ComposerEngineTest {
         assertTrue(tom.song(longer).link.startsWith("#song="))        // an edited song is shared as a full blueprint
     }
 
+    @Test fun aTitleTypedInTheComposerReachesTheSong() {
+        val b = built()
+        val named = b.withTitle("My Sunday Song")
+        assertEquals("My Sunday Song", tom.song(named).title)      // what Songs, history and exported file names show
+        assertNotEquals("My Sunday Song", tom.song(b).title)
+        assertEquals(tom.song(b).link, tom.song(named).link)       // a title is only a label: the link and notes stay
+        assertEquals("My Sunday Song", tom.render(named).song.title)
+    }
+
     @Test fun surpriseMeKeepsTheBlockIdentity() {
         val b = built(); val blk = b.blocks.first { it.kind == "verse" || it.kind == "chorus" }
         val n = tom.autoBlock(b, blk, seed = "s1")

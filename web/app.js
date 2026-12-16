@@ -441,7 +441,7 @@ function drawRoll(t = null) {
     roundRect(g, nx, ny + 1, nw, Math.max(4, rowH - 2), 3); g.fill();
   }
   g.shadowBlur = 0;
-  if (t != null) { g.fillStyle = '#ffd23f'; g.fillRect(x(Math.min(beats, now)), top, 2, bottom - top); }
+  if (t != null) { g.fillStyle = '#6fcf97'; g.fillRect(x(Math.min(beats, now)), top, 2, bottom - top); }
 }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -744,7 +744,7 @@ function renderRadio() {
   if ($('#r-tap').hidden === false) $('#r-tap').textContent = `▶ Tap anywhere to start ${stationName(st.station)} Radio`;
   if (state.view !== 'radio') return;
   const station = st.station ?? state.station;
-  document.documentElement.style.setProperty('--style', t ? STYLES[t.song.style].color : station && station !== MIX ? STYLES[station].color : '#ffd23f');
+  document.documentElement.style.setProperty('--style', t ? STYLES[t.song.style].color : station && station !== MIX ? STYLES[station].color : '#6fcf97');
   $('#stations').replaceChildren(...STATIONS.map((id) => h('button', {
     class: `station${id === MIX ? ' mix' : ''}`, type: 'button', 'aria-pressed': String(id === station),
     style: id === MIX ? {} : { '--c': STYLES[id].color },
@@ -815,7 +815,7 @@ function drawRadio() {
     roundRect(g, nx, y(n.midi) - (lead ? 3 : 1.5), nw, lead ? 6 : 3, lead ? 3 : 1.5); g.fill();
   }
   g.globalAlpha = 1; g.shadowBlur = 0;
-  g.fillStyle = '#ffd23f'; g.fillRect(x(now), 0, 2, H);
+  g.fillStyle = '#6fcf97'; g.fillRect(x(now), 0, 2, H);
 }
 
 $('#r-play').addEventListener('click', radioToggle);

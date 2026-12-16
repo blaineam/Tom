@@ -101,7 +101,12 @@ class Tom(private val core: CoreBackend) {
     // ── Composer ──────────────────────────────────────────────────────────────────────────────────────
 
     /** A blueprint's song, with its link and title, from the engine. */
-    fun song(blueprint: Blueprint): TomSong = song(obj(core.songLink(blueprint.json)))
+    fun song(blueprint: Blueprint): TomSong {
+        val s = song(obj(core.songLink(blueprint.json)))
+        // The engine names a song from its origin tag; the title typed in the Composer wins (the link and notes do not change).
+        val typed = blueprint.title
+        return if (typed.isBlank() || typed == "Untitled") s else s.copy(title = typed)
+    }
 
     fun render(blueprint: Blueprint): RenderedSong = render(song(blueprint))
 

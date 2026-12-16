@@ -47,8 +47,8 @@ class RulesTest {
     }
 
     @Test fun engineStyleColoursAreMadeSafe() {
-        // The core's own palette, including its yellows, golds and ambers.
-        val engine = listOf("#18c8ff", "#2fbf71", "#3ddc84", "#4aa3df", "#7d8ea3", "#b36bff", "#d9534f", "#d98b3a", "#e0b36a", "#e256a8", "#ff8a3d", "#ffb000", "#ffc93d")
+        // The core palette, plus warm colours an older build or a shared file could still carry: all must come out safe.
+        val engine = listOf("#18c8ff", "#2fbf71", "#3ddc84", "#4aa3df", "#7d8ea3", "#b36bff", "#d9534f", "#c9a0dc", "#6fb7b0", "#e256a8", "#ff6f91", "#36d1c4", "#8fa4ff", "#ffb000", "#ff8a3d", "#e0b36a")
         for (c in engine) {
             val safe = SafeColor.safeHex(c)
             assertTrue("$c -> $safe", SafeColor.hue(safe) !in 14.0..75.0)
