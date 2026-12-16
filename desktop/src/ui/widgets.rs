@@ -1,7 +1,7 @@
 //! Tom's small widget kit: cards, chips, buttons, dials and fields, drawn in the machine's dark palette with the gecko
 //! green as the only accent. The same shapes as `Theme.swift` (Card, ChipPicker, DialSlider, FieldMenu, BpmField).
 use crate::theme::{self, Rgb};
-use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
+use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 pub fn c(rgb: Rgb) -> Color32 { Color32::from_rgb(rgb[0], rgb[1], rgb[2]) }
 pub fn accent() -> Color32 { c(theme::ACCENT) }
@@ -50,7 +50,7 @@ pub fn card(ui: &mut Ui, title: Option<&str>, add: impl FnOnce(&mut Ui)) {
 
 pub fn label(ui: &mut Ui, text: &str) { ui.label(RichText::new(text).strong()); }
 pub fn note(ui: &mut Ui, text: &str) { ui.label(RichText::new(text).small().color(muted())); }
-pub fn error_line(ui: &mut Ui, text: &str) { ui.label(RichText::new(format!("⚠ {text}")).small().color(c(theme::DANGER))); }
+pub fn error_line(ui: &mut Ui, text: &str) { ui.label(RichText::new(text.to_string()).small().color(c(theme::DANGER))); }
 
 /// The big green capsule. Returns true when clicked.
 pub fn primary(ui: &mut Ui, text: &str) -> bool { primary_enabled(ui, text, true) }
@@ -116,7 +116,7 @@ pub fn stepper(ui: &mut Ui, value: i64, range: std::ops::RangeInclusive<i64>, un
     Frame::new().fill(c(theme::PANEL2)).stroke(Stroke::new(1.0, c(theme::EDGE))).corner_radius(CornerRadius::same(10)).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            if ui.add(egui::Button::new(RichText::new("−").strong().color(accent())).frame(false).min_size(Vec2::new(32.0, 30.0))).on_hover_text("Less").clicked() { out = Some((value - 1).max(*range.start())); }
+            if ui.add(egui::Button::new(RichText::new("-").strong().color(accent())).frame(false).min_size(Vec2::new(32.0, 30.0))).on_hover_text("Less").clicked() { out = Some((value - 1).max(*range.start())); }
             ui.add_sized([86.0, 30.0], egui::Label::new(RichText::new(format!("{value} {unit}")).monospace()));
             if ui.add(egui::Button::new(RichText::new("+").strong().color(accent())).frame(false).min_size(Vec2::new(32.0, 30.0))).on_hover_text("More").clicked() { out = Some((value + 1).min(*range.end())); }
         });
@@ -129,12 +129,47 @@ pub fn lcd_edit(ui: &mut Ui, text: &mut String, hint: &str, width: f32) -> egui:
     ui.add(egui::TextEdit::singleline(text).hint_text(hint).desired_width(width).text_color(c(theme::LCD_INK)).background_color(c(theme::LCD)).margin(Margin::symmetric(10, 8)))
 }
 
-/// A round icon-like text button (play, skip). Returns true when clicked.
-pub fn round_button(ui: &mut Ui, text: &str, size: f32, filled: bool, tip: &str) -> bool {
+/// A round icon button. `icon` is one of "play", "pause", "prev", "next", "heart", "heart-on", "share"; the icons are drawn
+/// as shapes (not font glyphs) so they look the same on every system. Returns true when clicked.
+pub fn round_button(ui: &mut Ui, icon: &str, size: f32, filled: bool, tip: &str) -> bool {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     let bg = if filled { accent() } else if resp.hovered() { c(theme::EDGE) } else { Color32::TRANSPARENT };
-    ui.painter().rect(rect, CornerRadius::same(255), bg, Stroke::NONE, StrokeKind::Inside);
-    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, text, egui::FontId::proportional(size * 0.42), if filled { c(theme::ON_ACCENT) } else { ink() });
+    let p = ui.painter();
+    p.rect(rect, CornerRadius::same(255), bg, Stroke::NONE, StrokeKind::Inside);
+    let fg = if filled { c(theme::ON_ACCENT) } else { ink() };
+    let (ctr, s) = (rect.center(), size * 0.20);
+    let tri = |cx: f32, dir: f32, h: f32| p.add(egui::Shape::convex_polygon(vec![egui::pos2(cx - dir * h * 0.8, ctr.y - h), egui::pos2(cx - dir * h * 0.8, ctr.y + h), egui::pos2(cx + dir * h * 0.9, ctr.y)], fg, Stroke::NONE));
+    match icon {
+        "play" => { tri(ctr.x + s * 0.15, 1.0, s * 1.05); }
+        "pause" => { for dx in [-0.6f32, 0.6] { p.rect_filled(Rect::from_center_size(egui::pos2(ctr.x + dx * s, ctr.y), Vec2::new(s * 0.7, s * 2.1)), CornerRadius::same(1), fg); } }
+        "prev" => { p.rect_filled(Rect::from_center_size(egui::pos2(ctr.x - s * 1.0, ctr.y), Vec2::new(s * 0.45, s * 1.9)), CornerRadius::same(1), fg); tri(ctr.x + s * 0.25, -1.0, s * 0.95); }
+        "next" => { p.rect_filled(Rect::from_center_size(egui::pos2(ctr.x + s * 1.0, ctr.y), Vec2::new(s * 0.45, s * 1.9)), CornerRadius::same(1), fg); tri(ctr.x - s * 0.25, 1.0, s * 0.95); }
+        "share" => {
+            let st = Stroke::new(2.0, fg);
+            p.line_segment([egui::pos2(ctr.x, ctr.y - s * 1.4), egui::pos2(ctr.x, ctr.y + s * 0.6)], st);
+            p.line_segment([egui::pos2(ctr.x, ctr.y - s * 1.4), egui::pos2(ctr.x - s * 0.7, ctr.y - s * 0.7)], st);
+            p.line_segment([egui::pos2(ctr.x, ctr.y - s * 1.4), egui::pos2(ctr.x + s * 0.7, ctr.y - s * 0.7)], st);
+            p.add(egui::Shape::line(vec![egui::pos2(ctr.x - s * 1.2, ctr.y - s * 0.1), egui::pos2(ctr.x - s * 1.2, ctr.y + s * 1.3), egui::pos2(ctr.x + s * 1.2, ctr.y + s * 1.3), egui::pos2(ctr.x + s * 1.2, ctr.y - s * 0.1)], st));
+        }
+        "heart" | "heart-on" => {
+            let on = icon == "heart-on";
+            let col = if on { accent() } else { fg };
+            let pts: Vec<egui::Pos2> = (0..48).map(|i| {
+                let t = i as f32 / 48.0 * std::f32::consts::TAU;
+                let (x, y) = (16.0 * t.sin().powi(3), 13.0 * t.cos() - 5.0 * (2.0 * t).cos() - 2.0 * (3.0 * t).cos() - (4.0 * t).cos());
+                egui::pos2(ctr.x + x * s * 0.115 * 2.0, ctr.y - y * s * 0.115 * 2.0 + s * 0.2)
+            }).collect();
+            if on {
+                // Filled: two round lobes and a point, each convex.
+                p.circle_filled(egui::pos2(ctr.x - s * 0.62, ctr.y - s * 0.35), s * 0.72, col);
+                p.circle_filled(egui::pos2(ctr.x + s * 0.62, ctr.y - s * 0.35), s * 0.72, col);
+                p.add(egui::Shape::convex_polygon(vec![egui::pos2(ctr.x - s * 1.3, ctr.y - s * 0.05), egui::pos2(ctr.x + s * 1.3, ctr.y - s * 0.05), egui::pos2(ctr.x, ctr.y + s * 1.45)], col, Stroke::NONE));
+            } else {
+                p.add(egui::Shape::closed_line(pts, Stroke::new(2.0, col)));
+            }
+        }
+        other => { p.text(ctr, egui::Align2::CENTER_CENTER, other, egui::FontId::proportional(size * 0.35), fg); }
+    }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
     resp.on_hover_text(tip).clicked()
 }

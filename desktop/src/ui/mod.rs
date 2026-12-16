@@ -112,7 +112,7 @@ fn mini_player(ui: &mut Ui, sh: &mut Shell) {
         let Some(cur) = cur else { return };
         if !show { return; }
         ui.horizontal(|ui| {
-            if round_button(ui, if m.transport.is_playing() { "⏸" } else { "▶" }, 36.0, true, if m.transport.is_playing() { "Pause" } else { "Play" }) { m.transport.toggle(); }
+            if round_button(ui, if m.transport.is_playing() { "pause" } else { "play" }, 36.0, true, if m.transport.is_playing() { "Pause" } else { "Play" }) { m.transport.toggle(); }
             ui.vertical(|ui| {
                 ui.label(RichText::new(&cur.song.title).strong());
                 ui.label(RichText::new(format!("{} · {} / {}", m.subtitle, clock(m.transport.position()), clock(cur.seconds))).small().color(muted()));
@@ -137,7 +137,7 @@ fn export_window(ctx: &egui::Context, sh: &mut Shell) {
         ui.horizontal(|ui| {
             if primary(ui, "Copy link") { ui.ctx().copy_text(url.clone()); sh.model.export_status = Some("Link copied.".into()); }
             let saved = sh.model.library.contains(&r.song.link);
-            if soft(ui, if saved { "♥  Saved" } else { "♡  Save to Songs" }) { sh.model.toggle_saved(&r.song.link, &r.song.title, &r.song.style); }
+            if soft(ui, if saved { "Saved" } else { "Save to Songs" }) { sh.model.toggle_saved(&r.song.link, &r.song.title, &r.song.style); }
         });
         ui.add_space(6.0);
         label(ui, "Files");

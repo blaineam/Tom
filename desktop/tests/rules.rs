@@ -46,7 +46,9 @@ fn no_prices_anywhere() {
         let text = fs::read_to_string(&p).unwrap();
         for (n, line) in text.lines().enumerate() {
             let l = line.to_lowercase();
-            let money = line.chars().zip(line.chars().skip(1)).any(|(a, b)| matches!(a, '$' | '€' | '£' | '¥') && b.is_ascii_digit());
+            // `$0`, `$1` and friends are shell and PowerShell arguments, not dollars, in scripts and workflows.
+            let script = matches!(p.extension().and_then(|x| x.to_str()), Some("sh" | "ps1" | "yml" | "yaml"));
+            let money = line.chars().zip(line.chars().skip(1)).any(|(a, b)| (matches!(a, '€' | '£' | '¥') || (a == '$' && !script)) && b.is_ascii_digit());
             assert!(!money, "{}:{} looks like a price: {line}", p.display(), n + 1);
             for w in ["per month", "/month", "per year", "/year", "usd", "eur "] { assert!(!l.contains(w), "{}:{} mentions {w}: {line}", p.display(), n + 1); }
         }

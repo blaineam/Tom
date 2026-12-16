@@ -42,7 +42,7 @@ fn empty(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
         let lengths = [("full".to_string(), "Full (about 3 min)".to_string()), ("short".into(), "Short (about 1 min)".into()), ("loop".into(), "Loop".into())];
         if let Some(v) = chips(ui, &lengths, &s.new_length, |_| None) { s.new_length = v; }
         ui.horizontal(|ui| {
-            if primary(ui, "✨  Build a whole song") { let st = (!s.new_style.is_empty()).then(|| s.new_style.clone()); m.compose_new(st.as_deref(), &s.new_length); }
+            if primary(ui, "Build a whole song") { let st = (!s.new_style.is_empty()).then(|| s.new_style.clone()); m.compose_new(st.as_deref(), &s.new_length); }
             ui.menu_button("Start from a block", |ui| {
                 for (id, _) in m.block_types.clone().iter().filter(|t| t.0 != "hit") { if ui.button(cap(id)).clicked() { m.add_block(id); ui.close(); } }
             });
@@ -57,15 +57,15 @@ fn header(ui: &mut Ui, m: &mut Model, bp: &Blueprint) {
             let mut title = bp.title().to_string();
             if ui.add(egui::TextEdit::singleline(&mut title).font(FontId::proportional(20.0)).desired_width(ui.available_width() - 120.0).frame(egui::Frame::NONE)).on_hover_text("Song title").changed() { m.change(|b| b.set_title(&title)); }
             if m.composing { ui.spinner(); }
-            ui.menu_button("⋯", |ui| {
-                if ui.button("✨  Build a new song").clicked() { let st = bp.style().to_string(); m.compose_new(Some(&st), "full"); ui.close(); }
-                if ui.button("✔  Finish my song").clicked() { m.finish(false); ui.close(); }
-                if ui.button("🎲  Re-roll everything unlocked").clicked() { m.finish(true); ui.close(); }
+            ui.menu_button("More", |ui| {
+                if ui.button("Build a new song").clicked() { let st = bp.style().to_string(); m.compose_new(Some(&st), "full"); ui.close(); }
+                if ui.button("Finish my song").clicked() { m.finish(false); ui.close(); }
+                if ui.button("Re-roll everything unlocked").clicked() { m.finish(true); ui.close(); }
                 if let Some(r) = m.composed.clone() {
                     ui.separator();
                     if ui.button("Share and export…").clicked() { m.exporting = Some(r.clone()); m.export_status = None; ui.close(); }
                     let saved = m.library.contains(&r.song.link);
-                    if ui.button(if saved { "♥  Saved to Songs" } else { "♡  Save to Songs" }).clicked() { m.toggle_saved(&r.song.link, &r.song.title, &r.song.style); ui.close(); }
+                    if ui.button(if saved { "Saved to Songs" } else { "Save to Songs" }).clicked() { m.toggle_saved(&r.song.link, &r.song.title, &r.song.style); ui.close(); }
                 }
                 ui.separator();
                 if ui.button("Clear").clicked() { m.clear_composer(); ui.close(); }
@@ -83,10 +83,10 @@ fn header(ui: &mut Ui, m: &mut Model, bp: &Blueprint) {
         ui.separator();
         ui.horizontal(|ui| {
             let playing = m.source == Tab::Composer && m.transport.is_playing();
-            if primary_enabled(ui, if playing { "⏸  Pause" } else { "▶  Play song" }, m.composed.is_some()) { m.play_composer(); }
+            if primary_enabled(ui, if playing { "Pause" } else { "Play song" }, m.composed.is_some()) { m.play_composer(); }
             if let Some(r) = &m.composed { ui.label(RichText::new(format!("Runs {}", clock(r.seconds))).monospace().color(muted())); }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.menu_button("＋  Add block", |ui| {
+                ui.menu_button("Add block", |ui| {
                     for (id, _) in m.block_types.clone() { if ui.button(cap(&id)).clicked() { m.add_block(&id); ui.close(); } }
                 });
             });
@@ -185,11 +185,11 @@ fn inspector(ui: &mut Ui, m: &mut Model, bp: &Blueprint, blk: Block) {
         }
         ui.separator();
         ui.horizontal_wrapped(|ui| {
-            if soft(ui, "▶  Play this block") { m.play_block(&id); }
-            if blk.kind() != "hit" && soft_enabled(ui, "✨  Surprise me", !blk.locked()) { m.surprise(&id); }
+            if soft(ui, "Play this block") { m.play_block(&id); }
+            if blk.kind() != "hit" && soft_enabled(ui, "Surprise me", !blk.locked()) { m.surprise(&id); }
             if soft(ui, if blk.locked() { "Unlock" } else { "Lock" }) { m.change_block(&id, |b| b.set_locked(!b.locked())); }
-            if soft(ui, "←") { m.change(|b| b.move_block(&id, -1)); }
-            if soft(ui, "→") { m.change(|b| b.move_block(&id, 1)); }
+            if soft(ui, "Earlier") { m.change(|b| b.move_block(&id, -1)); }
+            if soft(ui, "Later") { m.change(|b| b.move_block(&id, 1)); }
             if blk.kind() != "hit" && soft(ui, "Copy") { m.change(|b| b.duplicate(&id)); }
             if soft(ui, "Delete") { m.selected_block = None; m.change(|b| b.remove(&id)); }
         });

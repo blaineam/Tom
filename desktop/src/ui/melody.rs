@@ -38,12 +38,12 @@ fn screen(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
         });
         if let Some(e) = m.melody_error.clone() { error_line(ui, &e); }
         ui.horizontal(|ui| {
-            if primary_enabled(ui, if playing { "⏸  Pause" } else { "▶  Play" }, m.melody.is_some()) { m.play_melody(); }
-            if soft(ui, "🎲  New melody") { m.new_melody(); }
+            if primary_enabled(ui, if playing { "Pause" } else { "Play" }, m.melody.is_some()) { m.play_melody(); }
+            if soft(ui, "New melody") { m.new_melody(); }
             if soft_enabled(ui, "Share and export…", m.melody.is_some()) { m.exporting = m.melody.clone(); m.export_status = None; }
             if let Some(r) = m.melody.clone() {
                 let saved = m.library.contains(&r.song.link);
-                if soft(ui, if saved { "♥  Saved" } else { "♡  Save" }) { m.toggle_saved(&r.song.link, &r.song.title, &r.song.style); }
+                if soft(ui, if saved { "Saved" } else { "Save" }) { m.toggle_saved(&r.song.link, &r.song.title, &r.song.style); }
             }
         });
     });
@@ -108,8 +108,8 @@ fn dials(ui: &mut Ui, m: &mut Model) {
     ui.add_space(8.0);
     card(ui, Some("Backing"), |ui| {
         ui.horizontal(|ui| {
-            if chip(ui, if r.chords { "✓ Chords" } else { "Chords" }, r.chords, None) { m.edit_recipe(|x| x.chords = !x.chords); }
-            if chip(ui, if r.bass { "✓ Bass" } else { "Bass" }, r.bass, None) { m.edit_recipe(|x| x.bass = !x.bass); }
+            if chip(ui, if r.chords { "Chords" } else { "Chords" }, r.chords, None) { m.edit_recipe(|x| x.chords = !x.chords); }
+            if chip(ui, if r.bass { "Bass" } else { "Bass" }, r.bass, None) { m.edit_recipe(|x| x.bass = !x.bass); }
         });
         label(ui, "Drums");
         let drums: Vec<(String, String)> = ["none", "light", "half", "full"].iter().map(|k| (k.to_string(), cap(k))).collect();

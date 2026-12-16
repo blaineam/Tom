@@ -28,13 +28,13 @@ fn make(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
         if let Some(v) = chips(ui, &opts, &s.make_style, |id| colors.iter().find(|(i, _)| i == id).map(|(_, c)| *c)) { s.make_style = v; }
         let lengths = [("full".to_string(), "Full (about 3 min)".to_string()), ("short".into(), "Short (about 1 min)".into()), ("loop".into(), "Loop".into())];
         if let Some(v) = chips(ui, &lengths, &s.make_length, |_| None) { s.make_length = v; }
-        let go = primary_enabled(ui, if m.building { "Writing…" } else { "✨  Build a song" }, !m.building);
+        let go = primary_enabled(ui, if m.building { "Writing…" } else { "Build a song" }, !m.building);
         if go || (enter && !m.building) { let st = (!s.make_style.is_empty()).then(|| s.make_style.clone()); m.build(&s.make_tag, st.as_deref(), &s.make_length); }
         if let Some(e) = m.message.clone() { error_line(ui, &e); }
         if let (Some(o), true) = (m.opened.clone(), m.source == Tab::Songs && m.transport.current().is_some()) {
             ui.separator();
             ui.horizontal(|ui| {
-                if round_button(ui, if m.transport.is_playing() { "⏸" } else { "▶" }, 40.0, true, if m.transport.is_playing() { "Pause" } else { "Play" }) { m.transport.toggle(); }
+                if round_button(ui, if m.transport.is_playing() { "pause" } else { "play" }, 40.0, true, if m.transport.is_playing() { "Pause" } else { "Play" }) { m.transport.toggle(); }
                 ui.vertical(|ui| {
                     ui.label(RichText::new(&o.song.title).strong());
                     ui.label(RichText::new(format!("{} · {}", m.style_name(&o.song.style), clock(o.seconds))).small().color(muted()));
@@ -43,7 +43,7 @@ fn make(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
                     if soft(ui, "Share and export…") { m.exporting = Some(o.clone()); m.export_status = None; }
                     if soft(ui, "Edit in Composer") { m.edit_song(&o.song); }
                     let saved = m.library.contains(&o.song.link);
-                    if soft(ui, if saved { "♥  Saved" } else { "♡  Save" }) { m.toggle_saved(&o.song.link, &o.song.title, &o.song.style); }
+                    if soft(ui, if saved { "Saved" } else { "Save" }) { m.toggle_saved(&o.song.link, &o.song.title, &o.song.style); }
                 });
             });
         }
@@ -68,7 +68,6 @@ fn saved(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
     ui.label(RichText::new(if count == 0 { "Saved".to_string() } else { format!("Saved · {count}") }).size(18.0).strong());
     if count == 0 {
         card(ui, None, |ui| { ui.vertical_centered(|ui| {
-            ui.label(RichText::new("♡").size(28.0).color(accent()));
             ui.label(RichText::new("Nothing saved yet").strong());
             note(ui, "Click the heart on a melody, a Radio song or a song you built and it lands here.");
         }); });
@@ -79,7 +78,7 @@ fn saved(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
     card(ui, None, |ui| {
         for (i, song) in songs.iter().enumerate() {
             ui.horizontal(|ui| {
-                if round_button(ui, "▶", 34.0, true, &format!("Play {}", song.title)) { m.open_link(&song.link, false); }
+                if round_button(ui, "play", 34.0, true, &format!("Play {}", song.title)) { m.open_link(&song.link, false); }
                 ui.vertical(|ui| {
                     if s.renaming.as_ref().is_some_and(|(l, _)| *l == song.link) {
                         let mut done = None;
@@ -95,7 +94,7 @@ fn saved(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
                     ui.label(RichText::new(format!("{} · saved {}", if song.style.is_empty() { "Song".to_string() } else { m.style_name(&song.style) }, relative(now, song.saved_at))).small().color(muted()));
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.menu_button("⋯", |ui| {
+                    ui.menu_button("More", |ui| {
                         if ui.button("Copy share link").clicked() { ui.ctx().copy_text(links::share_url(&song.link)); ui.close(); }
                         if ui.button("Rename").clicked() { s.renaming = Some((song.link.clone(), song.title.clone())); ui.close(); }
                         if ui.button("Edit in Composer").clicked() { m.open_link(&song.link, true); ui.close(); }

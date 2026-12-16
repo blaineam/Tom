@@ -1,3 +1,5 @@
+// No console window behind the app on Windows release builds.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Tom for Windows and Linux. Usage: `tom [link-or-tag] [--silent] [--scene melody|composer|radio|songs]`.
 //! A link argument (a `tom:` link from the OS protocol handler, a share URL, a `#tag`) opens and plays it.
 use eframe::egui;
@@ -52,10 +54,9 @@ fn main() -> eframe::Result {
     let link = links::from_args(args.clone());
     let dir = store::data_dir();
 
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("Tom").with_app_id("tom").with_inner_size([1100.0, 780.0]).with_min_inner_size([760.0, 540.0]),
-        ..Default::default()
-    };
+    let mut viewport = egui::ViewportBuilder::default().with_title("Tom").with_app_id("tom").with_inner_size([1100.0, 780.0]).with_min_inner_size([760.0, 540.0]);
+    if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../packaging/assets/icon-256.png")) { viewport = viewport.with_icon(Arc::new(icon)); }
+    let options = eframe::NativeOptions { viewport, ..Default::default() };
     eframe::run_native("Tom", options, Box::new(move |cc| {
         ui::install(&cc.egui_ctx);
         let ctx = cc.egui_ctx.clone();

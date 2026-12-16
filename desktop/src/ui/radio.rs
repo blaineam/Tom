@@ -33,14 +33,14 @@ fn now_playing(ui: &mut Ui, m: &mut Model) {
             piano::legend(ui, Some(&now));
             ui.horizontal(|ui| { ui.label(RichText::new(clock(m.transport.position())).monospace().small().color(muted())); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new(clock(now.seconds)).monospace().small().color(muted()))); });
             ui.horizontal(|ui| {
-                if m.radio.can_go_back() { if round_button(ui, "⏮", 44.0, false, "Previous song") { m.radio_previous(); } } else { ui.add_space(52.0); }
+                if m.radio.can_go_back() { if round_button(ui, "prev", 44.0, false, "Previous song") { m.radio_previous(); } } else { ui.add_space(52.0); }
                 let playing = m.transport.is_playing();
-                if round_button(ui, if playing { "⏸" } else { "▶" }, 56.0, true, if playing { "Pause" } else { "Play" }) { m.transport.toggle(); }
-                if round_button(ui, "⏭", 44.0, false, "Next song") { m.radio_next(); }
+                if round_button(ui, if playing { "pause" } else { "play" }, 56.0, true, if playing { "Pause" } else { "Play" }) { m.transport.toggle(); }
+                if round_button(ui, "next", 44.0, false, "Next song") { m.radio_next(); }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if round_button(ui, "⇪", 40.0, false, "Share or export this song") { m.exporting = Some(now.clone()); m.export_status = None; }
+                    if round_button(ui, "share", 40.0, false, "Share or export this song") { m.exporting = Some(now.clone()); m.export_status = None; }
                     let saved = m.library.contains(&now.song.link);
-                    if round_button(ui, if saved { "♥" } else { "♡" }, 40.0, false, if saved { "Remove from Songs" } else { "Save to Songs" }) { m.toggle_saved(&now.song.link, &now.song.title, &now.song.style); }
+                    if round_button(ui, if saved { "heart-on" } else { "heart" }, 40.0, false, if saved { "Remove from Songs" } else { "Save to Songs" }) { m.toggle_saved(&now.song.link, &now.song.title, &now.song.style); }
                 });
             });
             note(ui, KEEPS_PLAYING);
@@ -49,7 +49,6 @@ fn now_playing(ui: &mut Ui, m: &mut Model) {
         } else {
             ui.vertical_centered(|ui| {
                 ui.add_space(8.0);
-                ui.label(RichText::new("📻").size(30.0));
                 ui.label(RichText::new("Pick a station").size(18.0).strong());
                 note(ui, "Tom writes a never-ending run of new songs in the style you choose.");
                 if let Some(e) = m.radio_error.clone() { error_line(ui, &e); }
@@ -77,7 +76,7 @@ fn stations(ui: &mut Ui, m: &mut Model) {
                 let p = ui.painter();
                 p.rect(rect, CornerRadius::same(16), if resp.hovered() { c(theme::PANEL2) } else { c(theme::PANEL) }, Stroke::new(if on { 2.0 } else { 1.0 }, if on { accent() } else { c(theme::EDGE) }), egui::StrokeKind::Inside);
                 p.circle_filled(rect.left_top() + Vec2::new(22.0, 22.0), 5.0, c(color));
-                if on { p.text(rect.right_top() + Vec2::new(-14.0, 22.0), egui::Align2::RIGHT_CENTER, if m.transport.is_playing() { "▶ on air" } else { "paused" }, egui::FontId::proportional(11.0), accent()); }
+                if on { p.text(rect.right_top() + Vec2::new(-14.0, 22.0), egui::Align2::RIGHT_CENTER, if m.transport.is_playing() { "on air" } else { "paused" }, egui::FontId::proportional(11.0), accent()); }
                 p.text(rect.left_top() + Vec2::new(16.0, 38.0), egui::Align2::LEFT_TOP, &st.name, egui::FontId::proportional(16.0), ink());
                 let blurb = info.map(|i| i.blurb).unwrap_or_else(|| "Every style, shuffled".into());
                 let galley = p.layout(blurb, egui::FontId::proportional(11.5), muted(), w - 32.0);
@@ -109,7 +108,7 @@ fn history(ui: &mut Ui, m: &mut Model) {
                 if resp.clicked() { m.radio_replay(&h.link); }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let saved = m.library.contains(&h.link);
-                    if round_button(ui, if saved { "♥" } else { "♡" }, 30.0, false, if saved { "Remove from Songs" } else { "Save to Songs" }) { m.toggle_saved(&h.link, &h.title, &h.style); }
+                    if round_button(ui, if saved { "heart-on" } else { "heart" }, 30.0, false, if saved { "Remove from Songs" } else { "Save to Songs" }) { m.toggle_saved(&h.link, &h.title, &h.style); }
                 });
             });
             if i + 1 < items.len() { ui.separator(); }
