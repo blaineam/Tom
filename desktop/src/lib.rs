@@ -11,6 +11,7 @@ pub mod links;
 pub mod model;
 pub mod plus;
 pub mod radio;
+pub mod scene;
 pub mod store;
 pub mod theme;
 pub mod transport;
@@ -24,3 +25,4 @@ pub mod ui;
 
 /// Where share links point; the part after `#` is what the engine reads.
 pub const SHARE_BASE: &str = "https://wemiller.com/tools/tom/app/";
+pub mod sounds;

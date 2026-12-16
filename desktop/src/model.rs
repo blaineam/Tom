@@ -376,8 +376,10 @@ impl Model {
     // ── Radio ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /// Switch station and start playing. A fresh seed gives different songs each time you tune in.
-    pub fn tune(&mut self, st: StationInfo) {
-        self.radio.tune(st, fresh_seed());
+    pub fn tune(&mut self, st: StationInfo) { self.tune_with_seed(st, &fresh_seed()); }
+    /// Like `tune`, with a fixed session seed (the QA scenes use it so screenshots repeat).
+    pub fn tune_with_seed(&mut self, st: StationInfo, seed: &str) {
+        self.radio.tune(st, seed.to_string());
         self.upcoming.clear();
         self.requested.clear();
         self.radio_epoch += 1;
