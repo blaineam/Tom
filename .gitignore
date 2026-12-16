@@ -9,3 +9,4 @@ soren-artifacts/
 soren-junit.xml
 soren-results.json
 core/target/
+desktop/target/

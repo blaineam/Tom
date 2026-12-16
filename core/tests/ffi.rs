@@ -5,8 +5,15 @@ use tom_core::ffi::*;
 extern "C" fn nfkd(raw: *const c_char) -> *mut c_char {
     use unicode_normalization::UnicodeNormalization;
     let s = unsafe { CStr::from_ptr(raw) }.to_str().unwrap().nfkd().collect::<String>().to_lowercase();
-    extern "C" { fn strdup(s: *const c_char) -> *mut c_char; }
-    unsafe { strdup(CString::new(s).unwrap().as_ptr()) }
+    // `strdup` is `_strdup` on MSVC, so build the malloc'd copy by hand (the core frees it with `free`).
+    extern "C" { fn malloc(n: usize) -> *mut std::ffi::c_void; }
+    let b = s.as_bytes();
+    unsafe {
+        let p = malloc(b.len() + 1) as *mut u8;
+        std::ptr::copy_nonoverlapping(b.as_ptr(), p, b.len());
+        *p.add(b.len()) = 0;
+        p as *mut c_char
+    }
 }
 fn take(p: *mut c_char) -> String { let s = unsafe { CStr::from_ptr(p) }.to_str().unwrap().to_string(); tom_string_free(p); s }
 fn c(s: &str) -> CString { CString::new(s).unwrap() }

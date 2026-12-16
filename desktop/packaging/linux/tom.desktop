@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Tom
+GenericName=Music Machine
+Comment=A free music machine: melodies, whole songs and endless radio, written as you listen
+Exec=tom %u
+Icon=tom
+Terminal=false
+Categories=AudioVideo;Audio;Music;Player;
+Keywords=music;melody;radio;generator;songs;
+MimeType=x-scheme-handler/tom;
+StartupWMClass=tom
