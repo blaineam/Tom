@@ -135,3 +135,29 @@ fn every_qa_scene_opens_and_draws() {
     let mut sh = shell("ui-scene-none");
     assert!(!scene::apply(&mut sh.model, "nope", true, None, None));
 }
+
+/// At 1280 wide (and the minimum window width) nothing may be laid out past the right edge: the Linux CI screenshot
+/// once showed the Radio station cards and the on-air card cut off.
+#[test]
+fn nothing_is_laid_out_past_the_right_edge() {
+    let mut sh = shell("ui-fit");
+    let ctx = ctx();
+    sh.model.open_link("tom://radio/rock", false);
+    settle(&mut sh);
+    sh.model.library.save("#song:a", "Saved A", "pop");
+    for tab in [Tab::Melody, Tab::Composer, Tab::Radio, Tab::Songs] {
+        sh.model.tab = tab;
+        for (w, h) in [(1280.0_f32, 900.0_f32), (1100.0, 780.0), (760.0, 540.0)] {
+            let mut worst = 0.0_f32;
+            for _ in 0..3 {
+                let input = RawInput { screen_rect: Some(Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(w, h))), ..Default::default() };
+                let out = ctx.run_ui(input, |ui| ui::draw(ui, &mut sh));
+                for s in &out.shapes {
+                    worst = worst.max(s.shape.visual_bounding_rect().right());
+                }
+                out.drop_without_applying_deltas();
+            }
+            assert!(worst <= w + 0.5, "{tab:?} at {w}x{h}: content reaches x={worst}, past the {w} wide window");
+        }
+    }
+}
