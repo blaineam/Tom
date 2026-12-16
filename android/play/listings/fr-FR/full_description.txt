@@ -1,0 +1,16 @@
+Tom est une machine à musique. Tapez des mots et Tom en fait une mélodie. Partagez les mots : quiconque les tape entend la même chanson.
+
+CE QUE FAIT TOM
+• Machine à mélodies : choisissez un style, réglez les molettes et écoutez aussitôt
+• Compositeur : construisez un morceau entier par sections, activez ou coupez les instruments, remodelez chaque mélodie ou laissez Tom vous surprendre
+• Radio : dix stations de chansons écrites pendant que vous écoutez
+• Morceaux : gardez vos favoris, ouvrez des liens partagés, exportez un fichier WAV ou MIDI
+
+PRIVÉ ET OUVERT
+• Aucun compte, aucune pub, aucune mesure d’audience
+• Aucune connexion internet requise : Tom écrit la musique sur votre appareil
+• Gratuit et open source
+• Disponible en neuf langues
+
+SUR CET APPAREIL
+• Continue de jouer écran éteint, avec commandes dans la notification et en Bluetooth

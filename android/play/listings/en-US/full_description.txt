@@ -1,0 +1,16 @@
+Tom is a music machine. Type any words and Tom turns them into a melody. Share the words, and anyone who types them hears the same song.
+
+WHAT IT DOES
+• Melody Machine: pick a style, shape the dials and hear it at once
+• Composer: build a whole song from sections, switch instruments on and off, reshape each melody, or let Tom surprise you
+• Radio: ten stations of songs written as you listen
+• Songs: save what you love, open shared links, export a WAV or MIDI file
+
+PRIVATE AND OPEN
+• No account, no ads, no analytics
+• No internet connection needed: Tom writes the music on your device
+• Free and open source
+• Available in nine languages
+
+ON
+• Keeps playing with the screen off, with notification and Bluetooth controls

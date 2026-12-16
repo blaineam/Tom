@@ -1,0 +1,16 @@
+Tom è una macchina musicale. Scrivi delle parole e Tom le trasforma in una melodia. Condividi le parole e chiunque le scriva ascolterà la stessa canzone.
+
+COSA FA
+• Macchina melodica: scegli uno stile, regola le manopole e ascolta subito
+• Compositore: costruisci un brano intero a sezioni, accendi e spegni gli strumenti, rimodella ogni melodia o lasciati sorprendere da Tom
+• Radio: dieci stazioni di canzoni scritte mentre ascolti
+• Brani: salva quelli che ami, apri i link condivisi, esporta un file WAV o MIDI
+
+PRIVATA E APERTA
+• Nessun account, nessuna pubblicità, nessuna analisi
+• Non serve internet: Tom scrive la musica sul tuo dispositivo
+• Gratuita e open source
+• Disponibile in nove lingue
+
+SU QUESTO DISPOSITIVO
+• Continua a suonare a schermo spento, con controlli nella notifica e via Bluetooth

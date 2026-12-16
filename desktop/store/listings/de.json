@@ -1,0 +1,20 @@
+{
+  "title": "Tom Music Machine",
+  "short": "Wörter eintippen, Song erhalten. Radio, Song-Baukasten und mehr. Open Source.",
+  "description": "Tom ist eine Musikmaschine. Gib beliebige Wörter ein und Tom macht daraus eine Melodie. Teile die Wörter, und jeder, der sie eingibt, hört denselben Song.\n\nWAS TOM KANN\n• Melodie-Maschine: Stil wählen, an den Reglern drehen und sofort hören\n• Komponist: ganze Songs aus Abschnitten bauen, Instrumente ein- und ausschalten, jede Melodie umformen oder Tom überraschen lassen\n• Radio: zehn Sender mit Songs, die beim Zuhören entstehen\n• Songs: Lieblingsstücke speichern, geteilte Links öffnen, WAV- oder MIDI-Datei exportieren\n\nPRIVAT UND OFFEN\n• Kein Konto, keine Werbung, keine Analyse\n• Keine Internetverbindung nötig: Tom schreibt die Musik auf deinem Gerät\n• Kostenlos und Open Source\n• In neun Sprachen verfügbar\n\nAUF DIESEM GERÄT\n• Wiedergabe und Pause mit den Medientasten\n",
+  "features": [
+    "Melodie-Maschine: Stil wählen, an den Reglern drehen und sofort hören",
+    "Komponist: ganze Songs aus Abschnitten bauen, Instrumente ein- und ausschalten, jede Melodie umformen oder Tom überra…",
+    "Radio: zehn Sender mit Songs, die beim Zuhören entstehen",
+    "Songs: Lieblingsstücke speichern, geteilte Links öffnen, WAV- oder MIDI-Datei exportieren",
+    "Kostenlos und Open Source"
+  ],
+  "terms": [
+    "musikgenerator",
+    "melodie",
+    "lofi",
+    "radio",
+    "midi",
+    "komponist"
+  ]
+}

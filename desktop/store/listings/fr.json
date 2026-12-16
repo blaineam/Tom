@@ -1,0 +1,20 @@
+{
+  "title": "Tom Music Machine",
+  "short": "Tapez quelques mots, obtenez une chanson. Radio et plus. Open source.",
+  "description": "Tom est une machine à musique. Tapez des mots et Tom en fait une mélodie. Partagez les mots : quiconque les tape entend la même chanson.\n\nCE QUE FAIT TOM\n• Machine à mélodies : choisissez un style, réglez les molettes et écoutez aussitôt\n• Compositeur : construisez un morceau entier par sections, activez ou coupez les instruments, remodelez chaque mélodie ou laissez Tom vous surprendre\n• Radio : dix stations de chansons écrites pendant que vous écoutez\n• Morceaux : gardez vos favoris, ouvrez des liens partagés, exportez un fichier WAV ou MIDI\n\nPRIVÉ ET OUVERT\n• Aucun compte, aucune pub, aucune mesure d’audience\n• Aucune connexion internet requise : Tom écrit la musique sur votre appareil\n• Gratuit et open source\n• Disponible en neuf langues\n\nSUR CET APPAREIL\n• Lecture et pause avec les touches multimédias\n",
+  "features": [
+    "Machine à mélodies : choisissez un style, réglez les molettes et écoutez aussitôt",
+    "Compositeur : construisez un morceau entier par sections, activez ou coupez les instruments, remodelez chaque mélodie…",
+    "Radio : dix stations de chansons écrites pendant que vous écoutez",
+    "Morceaux : gardez vos favoris, ouvrez des liens partagés, exportez un fichier WAV ou MIDI",
+    "Gratuit et open source"
+  ],
+  "terms": [
+    "générateur de musique",
+    "mélodie",
+    "lofi",
+    "radio",
+    "midi",
+    "compositeur"
+  ]
+}

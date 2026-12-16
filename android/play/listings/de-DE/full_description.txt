@@ -1,0 +1,16 @@
+Tom ist eine Musikmaschine. Gib beliebige Wörter ein und Tom macht daraus eine Melodie. Teile die Wörter, und jeder, der sie eingibt, hört denselben Song.
+
+WAS TOM KANN
+• Melodie-Maschine: Stil wählen, an den Reglern drehen und sofort hören
+• Komponist: ganze Songs aus Abschnitten bauen, Instrumente ein- und ausschalten, jede Melodie umformen oder Tom überraschen lassen
+• Radio: zehn Sender mit Songs, die beim Zuhören entstehen
+• Songs: Lieblingsstücke speichern, geteilte Links öffnen, WAV- oder MIDI-Datei exportieren
+
+PRIVAT UND OFFEN
+• Kein Konto, keine Werbung, keine Analyse
+• Keine Internetverbindung nötig: Tom schreibt die Musik auf deinem Gerät
+• Kostenlos und Open Source
+• In neun Sprachen verfügbar
+
+AUF DIESEM GERÄT
+• Spielt bei ausgeschaltetem Bildschirm weiter, mit Steuerung in Benachrichtigung und über Bluetooth

@@ -1,0 +1,21 @@
+{
+  "title": "Tom Music Machine",
+  "short": "Type a few words, get a song. Radio, a song builder and more. Open source.",
+  "description": "Tom is a music machine. Type any words and Tom turns them into a melody. Share the words, and anyone who types them hears the same song.\n\nWHAT IT DOES\n• Melody Machine: pick a style, shape the dials and hear it at once\n• Composer: build a whole song from sections, switch instruments on and off, reshape each melody, or let Tom surprise you\n• Radio: ten stations of songs written as you listen\n• Songs: save what you love, open shared links, export a WAV or MIDI file\n\nPRIVATE AND OPEN\n• No account, no ads, no analytics\n• No internet connection needed: Tom writes the music on your device\n• Free and open source\n• Available in nine languages\n\nON\n• Play and pause with your media keys\n",
+  "features": [
+    "Melody Machine: pick a style, shape the dials and hear it at once",
+    "Composer: build a whole song from sections, switch instruments on and off, reshape each melody, or let Tom surprise you",
+    "Radio: ten stations of songs written as you listen",
+    "Songs: save what you love, open shared links, export a WAV or MIDI file",
+    "Free and open source"
+  ],
+  "terms": [
+    "music generator",
+    "melody",
+    "lofi",
+    "radio",
+    "midi",
+    "composer",
+    "jingle"
+  ]
+}
