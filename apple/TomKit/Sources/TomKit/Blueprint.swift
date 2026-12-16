@@ -144,7 +144,8 @@ extension Tom {
     public static func song(blueprint b: Blueprint) throws -> TomSong {
         let v = try parse(tom_song_link(b.json))
         guard let d = try? JSONEncoder().encode(v), let o = try JSONSerialization.jsonObject(with: d) as? [String: Any], let s = TomSong(response: o) else { throw TomError.engine("The engine sent a song without notes.") }
-        return s
+        // The engine names a song from its origin tag; the title the person typed in the Composer wins.
+        return s.titled(b.title == "Untitled" ? "" : b.title)
     }
     public static func render(blueprint b: Blueprint) throws -> RenderedSong { try render(try song(blueprint: b)) }
 

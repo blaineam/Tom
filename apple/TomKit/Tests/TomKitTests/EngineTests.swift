@@ -121,6 +121,17 @@ import Testing
         guard case .song(let back)? = try Tom.decode(link) else { Issue.record("not a song"); return }
         #expect(try Tom.timeline(Blueprint(song: back)!).seconds == (try Tom.timeline(bp)).seconds)
     }
+
+    @Test func aTitleTypedInTheComposerReachesTheSong() throws {
+        var bp = try #require(Blueprint(song: try Tom.song(tag: "title-test", length: "short", style: "pop")))
+        let before = try Tom.song(blueprint: bp)
+        bp.title = "My Sunday Song"
+        let after = try Tom.song(blueprint: bp)
+        #expect(after.title == "My Sunday Song")   // what Songs, history and exported file names show
+        #expect(before.title != "My Sunday Song")
+        #expect(after.link == before.link)         // a title is only a label: the link and the notes stay
+        #expect(try Tom.render(blueprint: bp).song.title == "My Sunday Song")
+    }
 }
 
 @Suite struct MixerTests {

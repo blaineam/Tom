@@ -8,12 +8,15 @@ public struct TomSong: Sendable, Hashable, Identifiable, Codable {
     public let json: String
     /// "#song:quiet-owl-7&length=short" or "#song=…": the shortest link that rebuilds this exact song.
     public let link: String
-    public let title: String
+    public private(set) var title: String
     public let style: String
     public let key: String
     public let mode: String
     public let bpm: Double
     public let seconds: Double?
+
+    /// The same song under a new name. The link and the notes do not change: a title is only a label.
+    func titled(_ t: String) -> TomSong { var c = self; if !t.isEmpty { c.title = t }; return c }
 
     init?(response: [String: Any], link override: String? = nil) {
         guard let song = response["song"] as? [String: Any], let link = override ?? response["link"] as? String,
