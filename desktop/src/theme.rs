@@ -86,7 +86,6 @@ mod tests {
         assert_eq!(cat.styles.len(), 13);
         let mut seen = std::collections::HashSet::new();
         for s in &cat.styles {
-            let v = hex(&s.color).unwrap();
             let c = safe_color(&s.color);
             assert!(!is_warm(c), "{} {:?}", s.id, c);
             seen.insert(c);
