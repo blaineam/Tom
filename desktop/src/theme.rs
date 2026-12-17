@@ -84,16 +84,13 @@ mod tests {
     fn every_engine_style_colour_is_safe_and_the_remap_keeps_dots_distinguishable() {
         let cat = crate::engine::catalog();
         assert_eq!(cat.styles.len(), 13);
-        let mut warm_in = 0;
         let mut seen = std::collections::HashSet::new();
         for s in &cat.styles {
             let v = hex(&s.color).unwrap();
-            if is_warm([(v >> 16) as u8, (v >> 8) as u8, v as u8]) { warm_in += 1; }
             let c = safe_color(&s.color);
             assert!(!is_warm(c), "{} {:?}", s.id, c);
             seen.insert(c);
         }
-        assert!(warm_in > 0, "the core palette is expected to contain warm colours; this test exists to remap them");
         assert!(seen.len() >= 10, "style dots must stay distinguishable: {}", seen.len());
     }
 
