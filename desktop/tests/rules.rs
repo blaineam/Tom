@@ -50,7 +50,11 @@ fn no_prices_anywhere() {
             let script = matches!(p.extension().and_then(|x| x.to_str()), Some("sh" | "ps1" | "yml" | "yaml"));
             let money = line.chars().zip(line.chars().skip(1)).any(|(a, b)| (matches!(a, '€' | '£' | '¥') || (a == '$' && !script)) && b.is_ascii_digit());
             assert!(!money, "{}:{} looks like a price: {line}", p.display(), n + 1);
-            for w in ["per month", "/month", "per year", "/year", "usd", "eur "] { assert!(!l.contains(w), "{}:{} mentions {w}: {line}", p.display(), n + 1); }
+            for w in ["per month", "/month", "per year", "/year", "usd"] { assert!(!l.contains(w), "{}:{} mentions {w}: {line}", p.display(), n + 1); }
+            // "eur " as a currency word only; not the end of a word such as the French "compositeur".
+            let cs: Vec<char> = l.chars().collect();
+            let eur = cs.windows(4).enumerate().any(|(i, w)| w.iter().collect::<String>() == "eur " && (i == 0 || !cs[i - 1].is_alphabetic()));
+            assert!(!eur, "{}:{} mentions eur: {line}", p.display(), n + 1);
         }
     }
 }
