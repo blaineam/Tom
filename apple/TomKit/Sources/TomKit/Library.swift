@@ -8,6 +8,8 @@ public struct SavedSong: Codable, Hashable, Identifiable, Sendable {
     public var title: String
     public var style: String
     public var savedAt: Date
+    /// Length in seconds, filled in the first time the song is rendered. Older saved songs decode without it.
+    public var seconds: Double? = nil
 }
 
 /// The listener's saved songs, kept in this app's own folder.
@@ -33,6 +35,10 @@ public final class Library {
         guard !contains(link) else { return }
         songs.insert(SavedSong(link: link, title: title, style: style, savedAt: Date()), at: 0)
         persist()
+    }
+    public func setSeconds(_ link: String, _ seconds: Double) {
+        guard let i = songs.firstIndex(where: { $0.link == link }), songs[i].seconds != seconds else { return }
+        songs[i].seconds = seconds; persist()
     }
     public func remove(_ link: String) { songs.removeAll { $0.link == link }; persist() }
     public func toggle(_ s: TomSong) { contains(s.link) ? remove(s.link) : save(s) }

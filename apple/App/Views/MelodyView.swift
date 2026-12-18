@@ -43,14 +43,9 @@ struct MelodyView: View {
                     if model.isRenderingMelody { ProgressView().controlSize(.small) }
                 }
                 if let e = model.melodyError { Label(e, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Theme.danger).fixedSize(horizontal: false, vertical: true) }
-                HStack(spacing: 12) {
-                    Button { model.playMelody() } label: { Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill").frame(minWidth: 88) }
-                        .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.space, modifiers: [])
-                        .disabled(model.melody == nil)
-                    Button { model.newMelody() } label: { Label("New melody", systemImage: "dice") }
-                        .buttonStyle(SoftButtonStyle()).keyboardShortcut("n", modifiers: [])
-                    Spacer(minLength: 0)
-                    shareMenu
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { playButton; newButton; Spacer(minLength: 0); shareMenu }
+                    VStack(alignment: .leading, spacing: 10) { HStack(spacing: 12) { playButton; newButton }; shareMenu }
                 }
             }
             Card(title: "Seed") {
@@ -70,6 +65,15 @@ struct MelodyView: View {
         }
     }
 
+    private var playButton: some View {
+        Button { model.playMelody() } label: { Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill").frame(minWidth: 88).fixedSize() }
+            .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.space, modifiers: [])
+            .disabled(model.melody == nil)
+    }
+    private var newButton: some View {
+        Button { model.newMelody() } label: { Label("New melody", systemImage: "dice").fixedSize() }
+            .buttonStyle(SoftButtonStyle()).keyboardShortcut("n", modifiers: [])
+    }
     private var shareMenu: some View {
         Button { model.exporting = model.melody } label: { Image(systemName: "square.and.arrow.up").font(.title3).frame(width: 44, height: 44) }
             .buttonStyle(.plain).foregroundStyle(Theme.ink).disabled(model.melody == nil).accessibilityLabel("Share and export")

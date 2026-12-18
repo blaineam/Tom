@@ -93,7 +93,7 @@ struct RadioView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack { Circle().fill(color).frame(width: 10, height: 10); Spacer(); Image(systemName: player.isPlaying ? "waveform" : "pause.fill").foregroundStyle(Theme.accent).symbolEffect(.variableColor.iterative, isActive: player.isPlaying).opacity(on ? 1 : 0) }
                             Text(st.name).font(.headline)
-                            Text(info?.blurb ?? "Every style, shuffled").font(.caption).foregroundStyle(Theme.muted).lineLimit(3).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                            Text(info?.blurb ?? "Every style, shuffled").font(.caption).foregroundStyle(Theme.muted).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(14).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

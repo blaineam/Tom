@@ -26,6 +26,9 @@ struct TomApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                #if os(macOS)
+                .frame(minWidth: 360, minHeight: 480)
+                #endif
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .task {
@@ -40,6 +43,7 @@ struct TomApp: App {
         }
         #if os(macOS)
         .defaultSize(width: Self.qaSize.width, height: Self.qaSize.height)
+        .windowResizability(.contentMinSize)
         .commands {
             CommandMenu("Playback") {
                 Button(model.player.isPlaying ? "Pause" : "Play") { model.player.toggle() }.keyboardShortcut(.space, modifiers: [])

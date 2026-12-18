@@ -233,9 +233,10 @@ struct BpmField: View {
             Text("\(value) \(unit)").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(Theme.ink).frame(maxWidth: .infinity)
             step("plus", 1)
         }
-        .frame(maxWidth: .infinity, minHeight: fieldHeight)
+        .frame(maxWidth: 220, minHeight: fieldHeight)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.edge, lineWidth: 1))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore).accessibilityLabel(unit == "bpm" ? "Tempo" : "Length").accessibilityValue("\(value) \(unit)")
         .accessibilityAdjustableAction { d in value = min(range.upperBound, max(range.lowerBound, value + (d == .increment ? 1 : -1))) }
     }

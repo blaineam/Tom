@@ -44,7 +44,7 @@ struct PianoRoll: View {
         let h = size.height - drumBand - 8
         let beat = 60.0 / max(song.bpm, 1)
         // bar lines
-        var t = 0.0
+        var t = beat * 4
         while t < secs {
             let x = size.width * t / secs
             ctx.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(.white.opacity(0.05)))
@@ -61,10 +61,16 @@ struct PianoRoll: View {
             let op = live ? 1.0 : (past ? 0.35 : (n.track == "pad" ? 0.35 : 0.85))
             ctx.fill(Path(roundedRect: CGRect(x: x, y: y, width: w, height: n.track == "pad" ? 3 : 5), cornerRadius: 2), with: .color(c.opacity(op)))
         }
-        for n in song.notes where n.drum != nil {
-            let x = size.width * n.time / secs
-            let past = n.time < now
-            ctx.fill(Path(CGRect(x: x, y: size.height - drumBand, width: 1.5, height: drumBand - 4)), with: .color(Theme.lcdInk.opacity(past ? 0.18 : 0.38)))
+        // Drum hits are grouped into 3 pt columns whose height follows how many land there, so a long song reads as a soft pulse, not a hatched strip.
+        let col: CGFloat = 3, cols = max(1, Int(size.width / col))
+        var hits = [Int](repeating: 0, count: cols)
+        for n in song.notes where n.drum != nil { hits[min(cols - 1, max(0, Int(Double(cols) * n.time / secs)))] += 1 }
+        let peak = max(1, hits.max() ?? 1)
+        for (i, c) in hits.enumerated() where c > 0 {
+            let x = CGFloat(i) * col
+            let past = secs * Double(i) / Double(cols) < now
+            let bar = max(2, (drumBand - 4) * CGFloat(c) / CGFloat(peak))
+            ctx.fill(Path(roundedRect: CGRect(x: x, y: size.height - 4 - bar, width: col - 1, height: bar), cornerRadius: 1), with: .color(Theme.lcdInk.opacity(past ? 0.18 : 0.4)))
         }
         if now > 0.05 {
             let x = size.width * now / secs

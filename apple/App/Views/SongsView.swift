@@ -91,10 +91,14 @@ struct SongsView: View {
             Button { model.open(link: s.link) } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Theme.accent).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)).lineLimit(1); Text("\(model.styles.first { $0.id == s.style }?.name ?? "Song") · saved \(s.savedAt.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
+                    VStack(alignment: .leading, spacing: 2) { Text(s.title).font(.body.weight(.medium)).lineLimit(1); Text("\(model.styles.first { $0.id == s.style }?.name ?? "Song") · saved \(s.savedAt.formatted(date: .abbreviated, time: .omitted))" + (s.seconds.map { " · \(Int($0) / 60):" + String(format: "%02d", Int($0) % 60) } ?? "")).font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
                     Spacer()
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
+            .task(id: s.id) {
+                guard s.seconds == nil, case .song(let song)? = try? Tom.decode(s.link) else { return }
+                if let r = try? await Task.detached(priority: .utility, operation: { try Tom.render(song) }).value { model.library.setSeconds(s.link, r.seconds) }
+            }
             Menu {
                 if let url = URL(string: AppModel.shareBase + s.link) { ShareLink(item: url) { Label("Share link", systemImage: "link") } }
                 Button { newName = s.title; renaming = s } label: { Label("Rename", systemImage: "pencil") }
