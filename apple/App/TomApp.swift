@@ -27,7 +27,7 @@ struct TomApp: App {
             RootView()
                 .environment(model)
                 #if os(macOS)
-                .frame(minWidth: 360, minHeight: 480)
+                .frame(minWidth: 640, minHeight: 480)
                 #endif
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)

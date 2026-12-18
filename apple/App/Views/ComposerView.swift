@@ -57,18 +57,17 @@ struct ComposerView: View {
                 } label: { Image(systemName: "ellipsis.circle").font(.title2).frame(width: 44, height: 44) }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Song actions")
             }
             ChipPicker(options: model.styles.map { ($0.id, $0.name) }, selection: Binding(get: { bp.style }, set: { id in model.change { $0.style = id } }), color: { id in Color(hex: model.styles.first { $0.id == id }?.color ?? "") })
-            HStack(spacing: 10) {
+            WrapLayout(spacing: 10) {
                 FieldMenu(text: "Key \(bp.key)") { Picker("Key", selection: Binding(get: { bp.key }, set: { k in model.change { $0.key = k } })) { ForEach(["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], id: \.self) { Text($0).tag($0) } } }
                 FieldMenu(text: bp.mode.replacingOccurrences(of: "-", with: " ").capitalized) { Picker("Mode", selection: Binding(get: { bp.mode }, set: { k in model.change { $0.mode = k } })) { ForEach(["major", "minor", "dorian", "mixolydian", "pentatonic", "minor-pentatonic"], id: \.self) { Text($0.replacingOccurrences(of: "-", with: " ").capitalized).tag($0) } } }
                 BpmField(value: Binding(get: { bp.bpm }, set: { v in model.change { $0.bpm = v } }))
             }
             Divider().overlay(Theme.edge)
-            HStack(spacing: 12) {
+            WrapLayout(spacing: 12) {
                 let playing = model.source == .composer && model.player.isPlaying
-                Button { model.playComposer() } label: { Label(playing ? "Pause" : "Play song", systemImage: playing ? "pause.fill" : "play.fill") }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.space, modifiers: []).disabled(model.composed == nil)
+                Button { model.playComposer() } label: { Label(playing ? "Pause" : "Play song", systemImage: playing ? "pause.fill" : "play.fill").fixedSize() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.space, modifiers: []).disabled(model.composed == nil)
                 if let s = model.composed { Text("Runs \(clock(s.seconds))").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted) }
-                Spacer()
-                Menu { ForEach(model.blockTypes) { t in Button(t.name) { model.addBlock(t.id) } } } label: { Label("Add block", systemImage: "plus") }.menuStyle(.button).buttonStyle(SoftButtonStyle())
+                Menu { ForEach(model.blockTypes) { t in Button(t.name) { model.addBlock(t.id) } } } label: { Label("Add block", systemImage: "plus").fixedSize() }.menuStyle(.button).buttonStyle(SoftButtonStyle())
             }
             if let e = model.composerError { Label(e, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Theme.danger).fixedSize(horizontal: false, vertical: true) }
         }
