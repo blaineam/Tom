@@ -45,6 +45,7 @@ struct MelodyView: View {
                 if let e = model.melodyError { Label(e, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Theme.danger).fixedSize(horizontal: false, vertical: true) }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) { playButton; newButton; Spacer(minLength: 0); shareMenu }
+                    HStack(spacing: 6) { playButton; newButton; shareMenu }
                     VStack(alignment: .leading, spacing: 10) { HStack(spacing: 12) { playButton; newButton }; shareMenu }
                 }
             }
@@ -66,7 +67,7 @@ struct MelodyView: View {
     }
 
     private var playButton: some View {
-        Button { model.playMelody() } label: { Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill").frame(minWidth: 88).fixedSize() }
+        Button { model.playMelody() } label: { Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill").frame(minWidth: 72).fixedSize() }
             .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.space, modifiers: [])
             .disabled(model.melody == nil)
     }
