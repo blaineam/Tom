@@ -1,5 +1,8 @@
 import SwiftUI
 import TomKit
+#if os(macOS)
+import AppKit
+#endif
 
 @main
 struct TomApp: App {
@@ -10,6 +13,14 @@ struct TomApp: App {
         let parts = (UserDefaults.standard.string(forKey: "TomWindow") ?? "").split(separator: "x").compactMap { Double($0) }
         return parts.count == 2 ? CGSize(width: parts[0], height: parts[1]) : CGSize(width: 1080, height: 760)
     }
+
+    #if os(macOS)
+    /// macOS restores a saved window frame over `.defaultSize`, so a `-TomWindow` run also sets the content size directly.
+    static func applyQASize() {
+        guard UserDefaults.standard.string(forKey: "TomWindow") != nil else { return }
+        DispatchQueue.main.async { NSApp.windows.first(where: { $0.isVisible })?.setContentSize(qaSize) }
+    }
+    #endif
 
     var body: some Scene {
         WindowGroup {
@@ -23,6 +34,9 @@ struct TomApp: App {
                     #endif
                 }
                 .onOpenURL { url in model.open(link: url.absoluteString) }
+                #if os(macOS)
+                .onAppear { Self.applyQASize() }
+                #endif
         }
         #if os(macOS)
         .defaultSize(width: Self.qaSize.width, height: Self.qaSize.height)
