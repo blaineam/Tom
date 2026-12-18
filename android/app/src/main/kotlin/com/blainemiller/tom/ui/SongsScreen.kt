@@ -84,7 +84,7 @@ fun SongsScreen(model: AppModel, modifier: Modifier = Modifier) {
                 Hint("Give Tom a few words and it writes a whole song: intro, verses, choruses, a build and an ending.")
                 LcdField(tag, { tag = it }, "any words, or leave blank to surprise me", onGo = ::build, label = "Words for the song")
                 ChipPicker(listOf("" to "Any style") + model.styles.map { it.id to it.name }, style, { style = it }, color = { id -> if (id.isEmpty()) Palette.accent else hexColor(model.styles.firstOrNull { it.id == id }?.color ?: "") })
-                ChipPicker(listOf("full" to "Full (about 3 min)", "short" to "Short (about 1 min)", "loop" to "Loop"), length, { length = it })
+                ChipPicker(listOf("full" to "Full (2 to 3 min)", "short" to "Short (1 to 2 min)", "loop" to "Loop"), length, { length = it })
                 PrimaryButton(if (model.isBuilding) "Writing…" else "Build a song", ::build, Modifier.fillMaxWidth(), icon = Icons.Filled.AutoAwesome, enabled = !model.isBuilding)
                 if (model.isBuilding) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Palette.accent); Hint("A whole song takes a moment to write.")

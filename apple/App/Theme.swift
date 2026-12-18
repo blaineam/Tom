@@ -230,7 +230,7 @@ struct BpmField: View {
     var body: some View {
         HStack(spacing: 0) {
             step("minus", -1)
-            Text("\(value) \(unit)").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(Theme.ink).frame(maxWidth: .infinity)
+            Text("\(value) \(unit)").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(Theme.ink).lineLimit(1).fixedSize().frame(maxWidth: .infinity)
             step("plus", 1)
         }
         .frame(maxWidth: 220, minHeight: fieldHeight)

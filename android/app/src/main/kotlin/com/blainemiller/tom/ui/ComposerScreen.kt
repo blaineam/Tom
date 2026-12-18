@@ -108,7 +108,7 @@ private fun EmptyComposer(model: AppModel) {
     Panel(title = "Compose a song") {
         Hint("Build a whole song, then snap its sections around: change their length, switch instruments on and off, reshape the melody, or ask Tom to surprise you.")
         ChipPicker(listOf("" to "Any style") + model.styles.map { it.id to it.name }, style, { style = it }, color = { id -> if (id.isEmpty()) Palette.accent else hexColor(model.styles.firstOrNull { it.id == id }?.color ?: "") })
-        ChipPicker(listOf("full" to "Full (about 3 min)", "short" to "Short (about 1 min)", "loop" to "Loop"), length, { length = it })
+        ChipPicker(listOf("full" to "Full (2 to 3 min)", "short" to "Short (1 to 2 min)", "loop" to "Loop"), length, { length = it })
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PrimaryButton("Build a whole song", { model.composeNew(style.ifEmpty { null }, length) }, icon = Icons.Filled.AutoAwesome)
             Box {

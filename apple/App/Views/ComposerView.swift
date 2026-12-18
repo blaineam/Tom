@@ -28,7 +28,7 @@ struct ComposerView: View {
         Card(title: "Compose a song") {
             Text("Build a whole song, then snap its sections around: change their length, switch instruments on and off, reshape the melody, or ask Tom to surprise you.").font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             ChipPicker(options: [("", "Any style")] + model.styles.map { ($0.id, $0.name) }, selection: $newStyle, color: { id in id.isEmpty ? Theme.accent : Color(hex: model.styles.first { $0.id == id }?.color ?? "") })
-            ChipPicker(options: [("full", "Full (about 3 min)"), ("short", "Short (about 1 min)"), ("loop", "Loop")], selection: $newLength)
+            ChipPicker(options: [("full", "Full (2 to 3 min)"), ("short", "Short (1 to 2 min)"), ("loop", "Loop")], selection: $newLength)
             HStack {
                 Button { model.composeNew(style: newStyle.isEmpty ? nil : newStyle, length: newLength) } label: { Label("Build a whole song", systemImage: "wand.and.stars") }.buttonStyle(PrimaryButtonStyle())
                 Menu { ForEach(model.blockTypes.filter { $0.id != "hit" }) { t in Button(t.name) { model.addBlock(t.id) } } } label: { Text("Start from a block") }.menuStyle(.button).buttonStyle(SoftButtonStyle())

@@ -39,7 +39,7 @@ struct SongsView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
             ChipPicker(options: [("", "Any style")] + model.styles.map { ($0.id, $0.name) }, selection: $style, color: { id in id.isEmpty ? Theme.accent : Color(hex: model.styles.first { $0.id == id }?.color ?? "") })
-            ChipPicker(options: [("full", "Full (about 3 min)"), ("short", "Short (about 1 min)"), ("loop", "Loop")], selection: $length)
+            ChipPicker(options: [("full", "Full (2 to 3 min)"), ("short", "Short (1 to 2 min)"), ("loop", "Loop")], selection: $length)
             Button(action: build) {
                 HStack { if model.isBuilding { ProgressView().tint(Theme.onAccent) } else { Image(systemName: "wand.and.stars") }; Text(model.isBuilding ? "Writing…" : "Build a song") }
             }.buttonStyle(PrimaryButtonStyle()).disabled(model.isBuilding)
