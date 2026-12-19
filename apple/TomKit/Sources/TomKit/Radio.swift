@@ -22,6 +22,8 @@ public final class Radio {
     private var seed = UUID().uuidString
     private var index = 0
     private var upcoming: [Int: RenderedSong] = [:]
+    /// Songs already played this session, by index, so Back replays the very same song.
+    private var played: [Int: RenderedSong] = [:]
     private var work: Task<Void, Never>?
     private let historyURL: URL
 
@@ -42,11 +44,15 @@ public final class Radio {
         seed = fixed ?? UUID().uuidString
         index = 0
         upcoming = [:]
-        play(index: 0, quickStart: true)
+        played = [:]
+        play(index: 0, quickStart: Radio.quickStart(forIndex: 0))
     }
 
-    public func next() { guard station != nil else { return }; index += 1; play(index: index, quickStart: false) }
-    public func previous() { guard station != nil, index > 0 else { return }; index -= 1; play(index: index, quickStart: false) }
+    /// Only a station's first song is the quick, short one; every other index (going back included) is a full song.
+    nonisolated public static func quickStart(forIndex n: Int) -> Bool { n == 0 }
+
+    public func next() { guard station != nil else { return }; index += 1; play(index: index, quickStart: Radio.quickStart(forIndex: index)) }
+    public func previous() { guard station != nil, index > 0 else { return }; index -= 1; play(index: index, quickStart: Radio.quickStart(forIndex: index)) }
     public var canGoBack: Bool { index > 0 }
 
     /// Play a song from history again, outside the station's flow.
@@ -74,11 +80,13 @@ public final class Radio {
         work = Task {
             do {
                 let r: RenderedSong
-                if let ready = upcoming.removeValue(forKey: n) { r = ready } else {
+                if let again = played[n] { r = again } else if let ready = upcoming.removeValue(forKey: n) { r = ready } else {
                     r = try await Task.detached(priority: .userInitiated) { try Radio.render(station: st.id, seed: sd, index: n, quick: quickStart) }.value
                 }
                 if Task.isCancelled { return }
                 now = r
+                played[n] = r
+                if played.count > 12 { for k in played.keys where k < n - 10 { played[k] = nil } }
                 isPreparing = false
                 player.subtitle = "\(st.name) Radio"
                 player.load(r)

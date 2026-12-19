@@ -57,3 +57,23 @@ class RulesTest {
         assertEquals("#d9534f", SafeColor.safeHex("#d9534f"))           // so is red
     }
 }
+
+class CoverAndBackTest {
+    @org.junit.Test fun everyStyleColourGetsAWarmFreeCover() {
+        val colours = listOf("#18c8ff", "#2fbf71", "#3ddc84", "#4aa3df", "#7d8ea3", "#b36bff", "#d9534f", "#c9a0dc", "#6fb7b0", "#e256a8", "#ff6f91",
+            "#36d1c4", "#8fa4ff", "#ffb000", "#ff8a3d", "#e0b36a", "#ffd23f", "#d98b3a")
+        val hues = HashSet<Int>()
+        for (c in colours) {
+            val p = com.blainemiller.tom.playback.CoverArt.palette(c)
+            for (h in listOf(p.aH, p.bH)) org.junit.Assert.assertFalse("$c gave warm hue $h", h in 14.0..76.0)
+            hues.add(p.aH.toInt() / 10)
+        }
+        org.junit.Assert.assertTrue("covers should differ by genre", hues.size >= 6)
+        org.junit.Assert.assertEquals(com.blainemiller.tom.playback.CoverArt.hash("a|b"), com.blainemiller.tom.playback.CoverArt.hash("a|b"))
+    }
+
+    @org.junit.Test fun backAsksForTheFirstSongTheSameWayItWasMade() {
+        org.junit.Assert.assertTrue(com.blainemiller.tom.playback.Radio.quickStart(0))
+        org.junit.Assert.assertFalse(com.blainemiller.tom.playback.Radio.quickStart(1))
+    }
+}

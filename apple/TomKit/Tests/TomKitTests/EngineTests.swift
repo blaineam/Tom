@@ -152,3 +152,32 @@ import Testing
         #expect(Tom.mix(Array(stems.dropLast()), with: m) == nil)
     }
 }
+
+@Suite struct RadioBackAndCoverTests {
+    @Test func backReplaysTheVeryFirstSong() throws {
+        // Track 0 is made quick; going back to it must ask for it the same way, not as a full song.
+        #expect(Radio.quickStart(forIndex: 0) == true)
+        #expect(Radio.quickStart(forIndex: 1) == false)
+        let first = try Tom.radioTrack(station: "jazz", seed: "t", index: 0, quickStart: Radio.quickStart(forIndex: 0))
+        let again = try Tom.radioTrack(station: "jazz", seed: "t", index: 0, quickStart: Radio.quickStart(forIndex: 0))
+        #expect(first.link == again.link)
+        let wrong = try Tom.radioTrack(station: "jazz", seed: "t", index: 0, quickStart: false)
+        #expect(wrong.link != first.link, "a full song is a different song, which is what Back used to play")
+    }
+
+    @Test func everyStyleGetsItsOwnCoverWithoutWarmHues() throws {
+        var seen = Set<String>()
+        for st in Tom.catalog().styles {
+            let img = CoverArt.image(style: st.id, title: "Moonlit Harbor", size: 96)
+            #expect(img != nil, "\(st.id) has a cover")
+            let pal = CoverArt.palette(style: st.id)
+            #expect(!CoverArt.isWarm(pal.a) && !CoverArt.isWarm(pal.b), "\(st.id) cover has no yellow, gold, amber or orange")
+            seen.insert(String(format: "%.2f-%.2f-%.2f", pal.a.r, pal.a.g, pal.a.b))
+        }
+        #expect(seen.count >= 10, "genres look different from each other")
+        // The same song always gets the same cover.
+        let a = CoverArt.image(style: "lofi", title: "x", size: 64)!, b = CoverArt.image(style: "lofi", title: "x", size: 64)!
+        #expect(a.dataProvider!.data == b.dataProvider!.data)
+        #expect(CoverArt.image(style: "lofi", title: "y", size: 64)!.dataProvider!.data != a.dataProvider!.data)
+    }
+}

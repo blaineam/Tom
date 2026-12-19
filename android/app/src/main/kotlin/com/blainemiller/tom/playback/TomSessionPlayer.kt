@@ -9,6 +9,7 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.blainemiller.tom.AppModel
 import com.blainemiller.tom.AppTab
+import com.blainemiller.tom.engine.RenderedSong
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -50,6 +51,7 @@ class TomSessionPlayer(private val model: AppModel) : SimpleBasePlayer(Looper.ge
                 .setMediaItem(
                     MediaItem.Builder().setMediaId("now:" + song.song.link).setMediaMetadata(
                         MediaMetadata.Builder().setTitle(song.song.title).setArtist(model.subtitle).setIsPlayable(true).setIsBrowsable(false)
+                            .setArtworkData(coverFor(song), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
                             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build(),
                     ).build(),
                 )
@@ -65,6 +67,18 @@ class TomSessionPlayer(private val model: AppModel) : SimpleBasePlayer(Looper.ge
             .setCurrentMediaItemIndex(if (back) 1 else 0)
             .setContentPositionMs { (player.positionSeconds() * 1000).toLong() }
             .build()
+    }
+
+    private var coverKey = ""
+    private var coverBytes = ByteArray(0)
+    /** The genre-styled cover for [song], drawn once per song. */
+    private fun coverFor(song: RenderedSong): ByteArray {
+        val key = song.song.style + "|" + song.song.title
+        if (key != coverKey) {
+            val hex = model.styles.firstOrNull { it.id == song.song.style }?.color ?: "#6fcf97"
+            coverBytes = CoverArt.png(song.song.style, hex, song.song.title); coverKey = key
+        }
+        return coverBytes
     }
 
     private fun placeholder(id: String, title: String) = MediaItemData.Builder("placeholder-$id")

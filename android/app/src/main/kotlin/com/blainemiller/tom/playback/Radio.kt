@@ -47,6 +47,8 @@ class Radio(
     @Volatile private var seed = newSeed()
     @Volatile private var index = 0
     private val upcoming = ConcurrentHashMap<Int, RenderedSong>()
+    /** Songs already played this session, by index, so Back replays the very same song. */
+    private val played = ConcurrentHashMap<Int, RenderedSong>()
     private var work: Job? = null
     /** Set by the app: shown under the title in the notification and the mini player. */
     @Volatile var onTrack: ((RenderedSong, StationInfo?) -> Unit)? = null
@@ -57,12 +59,18 @@ class Radio(
         seed = newSeed()
         index = 0
         upcoming.clear()
-        play(0, quickStart = true)
+        played.clear()
+        play(0, quickStart = quickStart(0))
     }
 
-    fun next() { if (_station.value == null) return; play(index + 1, quickStart = false) }
+    fun next() { if (_station.value == null) return; play(index + 1, quickStart = quickStart(index + 1)) }
 
-    fun previous() { if (_station.value == null || index <= 0) return; play(index - 1, quickStart = false) }
+    fun previous() { if (_station.value == null || index <= 0) return; play(index - 1, quickStart = quickStart(index - 1)) }
+
+    companion object {
+        /** Only a station's first song is the quick, short one; every other index (going back included) is a full song. */
+        fun quickStart(index: Int): Boolean = index == 0
+    }
 
     /** The song already prepared to follow the current one, for a gapless hand-off. Thread-safe and quick. */
     fun peekNext(): RenderedSong? = upcoming[index + 1]
@@ -75,6 +83,7 @@ class Radio(
         upcoming.remove(index)
         // Keep a little behind us: the song before this one is rarely wanted, but "previous" regenerates it anyway.
         _now.value = song
+        played[index] = song
         _canGoBack.value = index > 0
         history.remember(song.song, st.name)
         onTrack?.invoke(song, st)
@@ -114,9 +123,11 @@ class Radio(
         _canGoBack.value = n > 0
         work = scope.launch {
             try {
-                val ready = upcoming.remove(n)
+                val ready = played[n] ?: upcoming.remove(n)
                 val r = ready ?: withContext(worker) { render(st.id, sd, n, quickStart) }
                 _now.value = r
+                played[n] = r
+                played.keys.filter { it < n - 10 }.forEach { played.remove(it) }
                 _preparing.value = false
                 onTrack?.invoke(r, st)
                 player.load(r)

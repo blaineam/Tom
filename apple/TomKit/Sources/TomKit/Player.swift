@@ -181,7 +181,7 @@ public final class Player {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(isPlaying ? currentFrame() : pausedFrame) / RenderedSong.sampleRate,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
-        if let art = Self.artwork { info[MPMediaItemPropertyArtwork] = art }
+        if let art = CoverArt.artwork(style: song.song.style, title: song.song.title) ?? Self.artwork { info[MPMediaItemPropertyArtwork] = art }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
     }
