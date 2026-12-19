@@ -47,7 +47,7 @@ Open a Tom link by pasting it into the window (Ctrl+V), or run:  tom.exe "https:
 Keyboard: Space play/pause, N new melody, Ctrl+1..4 screens, Ctrl+Left/Right Radio previous/next, Ctrl+S save, Ctrl+E export.
 Your keyboard's media keys and the Windows media flyout control Tom too.
 
-Tom is free and open source (MIT): https://github.com/blaineam/Tom
+Tom is free and open source (AGPL-3.0): https://github.com/blaineam/Tom
 "@ | Set-Content -Encoding UTF8 (Join-Path $zipDir 'README.txt')
 $zip = Join-Path $Out 'Tom-windows-x64.zip'
 Remove-Item $zip -ErrorAction SilentlyContinue

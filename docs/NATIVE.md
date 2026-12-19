@@ -24,7 +24,7 @@ Known traps handled in the port, each with a test: `Math.imul` and `>>>0` (wrapp
 
 ### Where things live
 
-`core/` (Rust, MIT, zero crates) -> `apple/` (SwiftPM `TomKit`: C ABI wrapper, AVAudioEngine playback, SwiftUI app for iPhone, iPad and Mac) and `android/` (Kotlin, Compose, JNI wrapper). Playback of pre-rendered songs: AVAudioEngine with `MPNowPlayingInfoCenter` on Apple; on Android `AudioTrack` streaming (AAudio underneath) inside a Media3 session, which gives background play, the lock screen and Android Auto. Oboe or raw AAudio comes in only for the live performance mixer (section 2), the one place that needs low latency. That is a deliberate step away from "Oboe or AAudio" for phase 1 and is the owner's call.
+`core/` (Rust, AGPL-3.0-or-later, zero crates) -> `apple/` (SwiftPM `TomKit`: C ABI wrapper, AVAudioEngine playback, SwiftUI app for iPhone, iPad and Mac) and `android/` (Kotlin, Compose, JNI wrapper). Playback of pre-rendered songs: AVAudioEngine with `MPNowPlayingInfoCenter` on Apple; on Android `AudioTrack` streaming (AAudio underneath) inside a Media3 session, which gives background play, the lock screen and Android Auto. Oboe or raw AAudio comes in only for the live performance mixer (section 2), the one place that needs low latency. That is a deliberate step away from "Oboe or AAudio" for phase 1 and is the owner's call.
 
 ### Phases
 
@@ -71,7 +71,7 @@ Principles from the owner: core free, nice and power-user features paid and alwa
 **How people get it:**
 - Apple: a Miller Suite or Ultimate subscription that covers Tom (shared entitlement, below), or Tom's own purchase. Tom's own products, prices and the standalone price are undecided and not written anywhere.
 - Android direct builds: Stripe through the shared licensing worker (`POST /v1/checkout`, then claim), same Suite entitlement path as the other apps. Android Play builds have no paid unlock (no Play Billing); the free tier there is complete.
-- Web and CLI: unchanged, free, MIT.
+- Web and CLI: unchanged, free, AGPL-3.0-or-later.
 
 ### Suite wiring (shared with the Monkr native session)
 

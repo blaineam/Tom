@@ -187,4 +187,4 @@ Run the tests with `npm test`.
 
 ## License
 
-[MIT](LICENSE) © 2026 Blaine Miller. Music you make with Tom is yours.
+[GNU AGPL-3.0-or-later](LICENSE) © 2026 Blaine Miller. Changes you share, including a modified version offered as an online service, must stay open under the same terms. Music you make with Tom is yours.

@@ -3,7 +3,7 @@ name = "tom-core"
 version = "0.1.0"
 edition = "2021"
 description = "Tom's engine for the native apps: the same notes as lib/ for the same #tag"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 
 [lib]
 crate-type = ["rlib", "staticlib", "cdylib"]
