@@ -3,8 +3,10 @@ import Foundation
 import MediaPlayer
 #if canImport(UIKit)
 import UIKit
+typealias PlatformImage = UIImage
 #elseif canImport(AppKit)
 import AppKit
+typealias PlatformImage = NSImage
 #endif
 
 /// Cover art for Now Playing, the lock screen and CarPlay. Drawn on the device from the song's genre and title alone:
@@ -127,10 +129,15 @@ public enum CoverArt {
         #else
         let platform = NSImage(cgImage: img, size: NSSize(width: img.width, height: img.height))
         #endif
-        let art = MPMediaItemArtwork(boundsSize: CGSize(width: img.width, height: img.height)) { _ in platform }
+        let art = makeArtwork(platform, bounds: CGSize(width: img.width, height: img.height))
         if cache.count > 40 { cache.removeAll() }
         cache[key] = art
         return art
+    }
+    /// MediaPlayer calls this handler on its own queue. It is built outside the main actor so Swift does not tie it to the
+    /// main thread (which stops the app the moment Now Playing asks for the picture).
+    nonisolated private static func makeArtwork(_ image: PlatformImage, bounds: CGSize) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: bounds) { @Sendable _ in image }
     }
     @MainActor private static var cache: [String: MPMediaItemArtwork] = [:]
 }

@@ -181,3 +181,37 @@ import Testing
         #expect(CoverArt.image(style: "lofi", title: "y", size: 64)!.dataProvider!.data != a.dataProvider!.data)
     }
 }
+
+@Suite struct NowPlayingArtworkThreadTests {
+    /// MediaPlayer asks for the picture on its own queue, not the main thread. A handler that is tied to the main actor
+    /// stops the app there ("Radio crashes when it starts"), so every style's artwork must be readable off the main thread.
+    @Test @MainActor func artworkCanBeReadOffTheMainThread() async throws {
+        for st in Tom.catalog().styles + [StyleInfo(id: "mix", name: "Mix", blurb: "", key: "C", mode: "major", bpm: 100, color: "#6fcf97")] {
+            let art = try #require(CoverArt.artwork(style: st.id, title: "Radio song"))
+            nonisolated(unsafe) let held = art
+            let ok = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+                DispatchQueue.global().async { c.resume(returning: held.image(at: CGSize(width: 100, height: 100)) != nil) }
+            }
+            #expect(ok, "\(st.id) artwork is readable from MediaPlayer's queue")
+        }
+    }
+}
+
+@Suite struct EveryStationStartsTests {
+    /// Starting any station: its first song (quick), the one after, and Back to the first must all render, carry a cover
+    /// and give the same first song again.
+    @Test @MainActor func everyStationStartsAndGoesBack() throws {
+        let stations = Tom.catalog().stations
+        #expect(!stations.isEmpty)
+        for st in stations {
+            let first = try Tom.radioTrack(station: st.id, seed: "start-test", index: 0, quickStart: Radio.quickStart(forIndex: 0))
+            let r = try Tom.render(first)
+            #expect(r.seconds > 5, "\(st.id) first song plays")
+            #expect(CoverArt.artwork(style: first.style, title: first.title) != nil, "\(st.id) first song has a cover")
+            let second = try Tom.radioTrack(station: st.id, seed: "start-test", index: 1, quickStart: Radio.quickStart(forIndex: 1))
+            #expect(CoverArt.artwork(style: second.style, title: second.title) != nil)
+            let back = try Tom.radioTrack(station: st.id, seed: "start-test", index: 0, quickStart: Radio.quickStart(forIndex: 0))
+            #expect(back.link == first.link, "\(st.id): Back to the first song gives the first song")
+        }
+    }
+}
