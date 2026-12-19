@@ -3051,11 +3051,11 @@ dependencies = [
 
 [[package]]
 name = "tom-core"
-version = "0.1.0"
+version = "1.0.0"
 
 [[package]]
 name = "tom-desktop"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "cpal",
  "eframe",

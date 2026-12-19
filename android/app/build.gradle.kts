@@ -20,7 +20,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("tomVersionCode").orNull?.toInt() ?: 1
-        versionName = providers.gradleProperty("tomVersionName").orNull ?: "0.1.0"
+        versionName = providers.gradleProperty("tomVersionName").orNull ?: "1.0.0"
         // arm64 for phones, x86_64 for the emulator and CI. (The Rust core is built for exactly these two.)
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }

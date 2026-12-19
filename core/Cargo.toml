@@ -1,6 +1,6 @@
 [package]
 name = "tom-core"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 description = "Tom's engine for the native apps: the same notes as lib/ for the same #tag"
 license = "MIT"

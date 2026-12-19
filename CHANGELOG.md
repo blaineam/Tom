@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-19
 
 - **Tom for Android (native, in `android/`).** Kotlin and Jetpack Compose over the same Rust core as the Apple app: Melody Machine, Radio and Songs, screen for screen. Plays through an AudioTrack with gapless Radio and a gapless looping melody, keeps playing with the screen off, shows lock-screen, notification and Bluetooth controls, and browses stations and saved songs in Android Auto. Opens `wemiller.com/tools/tom/app/` links and `tom://` links, shares links, WAV and MIDI. Includes the Composer (edit a whole song block by block) and one share and export sheet. Dark, gecko-green, large touch targets, TalkBack labels, tablet layout, predictive back. No network permission. Not yet run on a device; see `docs/NATIVE.md` section 5.
 - **Groundwork for native Tom apps.** `core/` is a Rust port of the whole engine (generation, instruments, arranger, mixing, WAV and MIDI) for the iPhone, iPad, Mac and Android apps, built to give the same notes for the same `#tag` as this JS engine; `docs/NATIVE.md` is the plan. `scripts/export-vectors.mjs` writes the reference vectors it is tested against. The web app, the CLI and every share link are unchanged. (`lib/` only gained `export` on a few data tables the generator reads.)

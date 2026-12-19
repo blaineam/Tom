@@ -1,6 +1,6 @@
 [package]
 name = "tom-desktop"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 description = "Tom for Windows and Linux: a native Rust app over the shared tom-core engine"
 license = "MIT"

@@ -15,5 +15,5 @@
   <provides><binary>tom</binary></provides>
   <categories><category>Audio</category><category>Music</category></categories>
   <content_rating type="oars-1.1"/>
-  <releases><release version="0.1.0" date="2026-12-15"/></releases>
+  <releases><release version="1.0.0" date="2026-12-15"/></releases>
 </component>

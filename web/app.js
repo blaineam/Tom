@@ -16,7 +16,7 @@ import { tagOf, randomTag, melodyFromTag, melodyHash, songHash, songFromTag, dec
 import { STATIONS, MIX, stationName } from './lib/radio.mjs';
 import { createRadio, radioLog, radioLogText, clearRadioLog } from './radio.js';
 
-export const VERSION = '0.10.0';
+export const VERSION = '1.0.0';
 const BUILD = new URL(import.meta.url).searchParams.get('v'); // the deploy's commit, stamped by scripts/stamp.mjs
 
 const $ = (s, el = document) => el.querySelector(s);
