@@ -5,6 +5,7 @@ struct RadioView: View {
     @Environment(AppModel.self) private var model
     private var radio: Radio { model.radio }
     private var player: Player { model.player }
+    @State private var pickingMix = false
     private var live: Bool { model.source == .radio && radio.station != nil }
 
     var body: some View {
@@ -101,8 +102,25 @@ struct RadioView: View {
                     }
                     .buttonStyle(.plain).accessibilityLabel("\(st.name) station").accessibilityAddTraits(on ? .isSelected : [])
                 }
+                customMixCard
             }
         }
+    }
+
+    private var customMixCard: some View {
+        let on = live && CustomMix.isCustom(radio.station)
+        return Button { pickingMix = true } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack { Image(systemName: "slider.horizontal.3").foregroundStyle(Theme.accent); Spacer(); Image(systemName: "waveform").foregroundStyle(Theme.accent).opacity(on ? 1 : 0) }
+                Text(CustomMix.stationName).font(.headline)
+                Text("Pick the genres you like and hear one radio across just those.").font(.caption).foregroundStyle(Theme.muted).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Theme.accent : Theme.edge, lineWidth: on ? 2 : 1))
+        }
+        .buttonStyle(.plain).accessibilityLabel("Custom mix station").accessibilityAddTraits(on ? .isSelected : [])
+        .sheet(isPresented: $pickingMix) { CustomMixSheet().environment(model) }
     }
 
     @ViewBuilder private var history: some View {
@@ -141,5 +159,61 @@ private extension RadioView {
         #else
         "Every song is brand new, written as you listen. It keeps playing with the screen locked, and the lock screen shows the song with play, pause and next."
         #endif
+    }
+}
+
+
+/// Choose the genres for the Custom mix, then start one radio across them. The picks are remembered on this device.
+struct CustomMixSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var picked: Set<String> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Custom mix").font(.title2.weight(.bold))
+            Text("Tick the genres you want. Radio plays new songs across just those.").font(.subheadline).foregroundStyle(Theme.muted)
+            HStack {
+                Button("All") { picked = Set(model.styles.map(\.id)) }
+                Button("None") { picked = [] }
+                Spacer()
+                Text("\(picked.count) of \(model.styles.count)").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+            }.buttonStyle(SoftButtonStyle())
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    ForEach(model.styles) { st in
+                        let on = picked.contains(st.id)
+                        Button { if on { picked.remove(st.id) } else { picked.insert(st.id) } } label: {
+                            HStack(spacing: 8) {
+                                Circle().fill(Color(hex: st.color)).frame(width: 10, height: 10)
+                                Text(st.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Theme.accent : Theme.muted)
+                            }
+                            .padding(.horizontal, 12).frame(height: 44)
+                            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Theme.accent : Theme.edge, lineWidth: on ? 2 : 1))
+                        }
+                        .buttonStyle(.plain).accessibilityLabel(st.name).accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+            }
+            HStack {
+                Button("Cancel") { dismiss() }.buttonStyle(SoftButtonStyle())
+                Spacer()
+                Button("Start radio") { start() }.buttonStyle(SoftButtonStyle()).disabled(CustomMix.station(styles: Array(picked), catalog: model.styles) == nil)
+            }
+        }
+        .padding(20).frame(minWidth: 320, idealWidth: 440, minHeight: 420)
+        .background(Theme.body)
+        .onAppear { picked = Set(CustomMix.saved(catalog: model.styles)) }
+    }
+
+    private func start() {
+        let ids = Array(picked)
+        guard let st = CustomMix.station(styles: ids, catalog: model.styles) else { return }
+        CustomMix.save(ids)
+        model.tune(st)
+        dismiss()
     }
 }

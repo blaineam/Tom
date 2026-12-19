@@ -96,7 +96,9 @@ pub type Normalize = extern "C" fn(*const c_char) -> *mut c_char;
 /// Track `n` of a station. `seed` is any text (the listener's session seed).
 #[no_mangle] pub extern "C" fn tom_radio_track(station: *const c_char, seed: *const c_char, n: i64, quick_start: bool) -> *mut c_char {
     let (Some(st), Some(sd)) = (cstr(station), cstr(seed)) else { return err("no station") };
-    match radio::radio_track(st, &Seed::text(sd), n, None, quick_start) { Ok(sg) => out(song_json(&sg)), Err(e) => err(e) }
+    // "mix:jazz,lofi" is a custom mix: the Mix station over just those styles. Plain ids behave as before.
+    let (st, picked) = radio::split_custom_mix(st);
+    match radio::radio_track(st, &Seed::text(sd), n, picked.as_deref(), quick_start) { Ok(sg) => out(song_json(&sg)), Err(e) => err(e) }
 }
 
 /// A fresh memorable tag ("mellow-gecko-42") from any seed text.

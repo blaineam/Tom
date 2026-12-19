@@ -215,3 +215,35 @@ import Testing
         }
     }
 }
+
+@Suite struct CustomMixTests {
+    @Test func selectionPersistsAndEmptyIsRefused() throws {
+        let cat = Tom.catalog().styles
+        let d = UserDefaults(suiteName: "tom-test-\(UUID().uuidString)")!
+        #expect(CustomMix.saved(catalog: cat, defaults: d).isEmpty)
+        CustomMix.save(["rock", "jazz", "gone-style"], defaults: d)
+        #expect(Set(CustomMix.saved(catalog: cat, defaults: d)) == ["rock", "jazz"])
+        #expect(CustomMix.station(styles: [], catalog: cat) == nil, "an empty selection cannot start")
+        let a = try #require(CustomMix.station(styles: ["rock", "jazz"], catalog: cat)), b = try #require(CustomMix.station(styles: ["jazz", "rock"], catalog: cat))
+        #expect(a.id == b.id, "order of ticking does not matter")
+        #expect(CustomMix.isCustom(a))
+    }
+
+    /// 1 style, 2 styles and every style: songs stay inside the picks, the first song is quick, Back/replay gives the same first song, covers exist.
+    @Test @MainActor func startsWithOneToAllGenres() throws {
+        let cat = Tom.catalog().styles
+        for count in [1, 2, cat.count] {
+            let picks = Array(cat.prefix(count)).map(\.id)
+            let st = try #require(CustomMix.station(styles: picks, catalog: cat))
+            let first = try Tom.radioTrack(station: st.id, seed: "mix-test", index: 0, quickStart: Radio.quickStart(forIndex: 0))
+            let again = try Tom.radioTrack(station: st.id, seed: "mix-test", index: 0, quickStart: Radio.quickStart(forIndex: 0))
+            #expect(first.link == again.link, "Back to the first song gives the first song (\(count) genres)")
+            #expect(try Tom.render(first).seconds > 5)
+            for n in 0..<6 {
+                let s = try Tom.radioTrack(station: st.id, seed: "mix-test", index: n, quickStart: Radio.quickStart(forIndex: n))
+                #expect(picks.contains(s.style), "\(s.style) is one of the picked genres")
+                #expect(CoverArt.artwork(style: s.style, title: s.title) != nil)
+            }
+        }
+    }
+}

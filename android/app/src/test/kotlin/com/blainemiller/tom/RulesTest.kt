@@ -77,3 +77,19 @@ class CoverAndBackTest {
         org.junit.Assert.assertFalse(com.blainemiller.tom.playback.Radio.quickStart(1))
     }
 }
+
+class CustomMixTest {
+    private val cat = listOf("jazz", "lofi", "rock").map { com.blainemiller.tom.engine.StyleInfo(it, it, "", "C", "major", 100.0, "#6fcf97") }
+    @org.junit.Test fun selectionPersistsAndEmptyIsRefused() {
+        val dir = java.nio.file.Files.createTempDirectory("tomcm").toFile()
+        val store = com.blainemiller.tom.engine.CustomMixStore(dir)
+        org.junit.Assert.assertTrue(store.saved(cat).isEmpty())
+        store.save(listOf("rock", "jazz", "gone"))
+        org.junit.Assert.assertEquals(setOf("rock", "jazz"), store.saved(cat))
+        org.junit.Assert.assertNull(com.blainemiller.tom.engine.CustomMix.station(emptySet(), cat))
+        val a = com.blainemiller.tom.engine.CustomMix.station(setOf("rock", "jazz"), cat)!!
+        org.junit.Assert.assertEquals("mix:jazz,rock", a.id)
+        org.junit.Assert.assertTrue(com.blainemiller.tom.engine.CustomMix.isCustom(a))
+        org.junit.Assert.assertFalse(com.blainemiller.tom.engine.CustomMix.isCustom(com.blainemiller.tom.engine.StationInfo("mix", "Mix")))
+    }
+}

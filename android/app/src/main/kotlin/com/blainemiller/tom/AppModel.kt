@@ -46,6 +46,7 @@ class AppModel(
 ) {
     val library = Library(dataDir)
     private val recipes = RecipeStore(dataDir)
+    val customMix = com.blainemiller.tom.engine.CustomMixStore(dataDir)
     val styles: List<StyleInfo>
     val stations: List<StationInfo>
     val radio: Radio
