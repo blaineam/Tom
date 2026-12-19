@@ -41,6 +41,10 @@ Known traps handled in the port, each with a test: `Math.imul` and `>>>0` (wrapp
 4. Paid layer (section 3), Suite wiring, then QA in the Hank guest and CI.
 5. AUv3 and the performance mixer.
 
+### Next feature: a custom Radio mix (owner idea, 2026-12-19)
+
+Let the listener pick their own set of genres for Radio: a "Custom mix" station that draws songs only from the styles they tick (saved on the device, shown beside the Mix). Not in 1.0.0. Notes for whoever builds it: the core already has a `mix` station that draws across every style (`core/src/radio.rs`), so the change is a station that takes a style list, with the same quick-start first song and the same replay-on-Back rule (keep every played song by index). It needs the same on Apple, Android and desktop, and no prices or paywall: it is a free feature unless the owner says otherwise.
+
 ## 2. Why pay for native Tom when the web app is free
 
 The web app already does the listening well: 13 styles, 37 sounds, Radio, scrub bar, loops, offline PWA, WAV and MIDI export, even Lockdown Mode playback. Native must not charge for any of that. What the web app cannot or should not do is where the money is: talking to other software, working on a schedule, and getting a person's music out in exactly the shape their project needs.
