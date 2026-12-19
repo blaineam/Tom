@@ -60,6 +60,8 @@ final class PlusAccess {
     var message: String?
     /// Set by the Suite layer (built only with the MillerSuite package): the Suite's own purchase sheet.
     var makeSuitePaywall: (() -> AnyView)?
+    /// Set by the Suite layer: re-reads the Suite entitlement after a purchase or a restore here.
+    var afterPurchaseOrRestore: (() async -> Void)?
     /// Set by the Suite layer when the Suite covers Tom.
     var suiteUnlocked = false { didSet { recompute() } }
     private var ownUnlocked = false { didSet { recompute() } }
@@ -98,13 +100,13 @@ final class PlusAccess {
     func buy(_ p: Product) async {
         isWorking = true; defer { isWorking = false }
         do {
-            if case .success(let r) = try await p.purchase(), case .verified(let tx) = r { await tx.finish(); await refresh() }
+            if case .success(let r) = try await p.purchase(), case .verified(let tx) = r { await tx.finish(); await refresh(); await afterPurchaseOrRestore?() }
         } catch { message = error.localizedDescription }
     }
 
     func restore() async {
         isWorking = true; defer { isWorking = false }
-        do { try await AppStore.sync(); await refresh(); if !isUnlocked { message = "No earlier purchase found for this Apple account." } } catch { message = error.localizedDescription }
+        do { try await AppStore.sync(); await refresh(); await afterPurchaseOrRestore?(); if !isUnlocked { message = "No earlier purchase found for this Apple account." } } catch { message = error.localizedDescription }
     }
 
     private func recompute() { isUnlocked = ownUnlocked || suiteUnlocked }

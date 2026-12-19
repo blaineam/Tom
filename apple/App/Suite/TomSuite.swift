@@ -54,11 +54,7 @@ final class TomSuite {
         if let url = Bundle.main.url(forResource: "MillerSuiteRegistry", withExtension: "json"),
            let data = try? Data(contentsOf: url), let loaded = try? SuiteCatalog(registryJSON: data) { catalog = loaded }
         else { catalog = SuiteCatalog() }   // registry absent: the Suite covers nothing, the free tier is unaffected
-        #if DEBUG
-        let environments: Set<SuiteEnvironment> = [.production, .sandbox, .xcode]
-        #else
-        let environments: Set<SuiteEnvironment> = [.production]
-        #endif
+        let environments = Self.acceptedEnvironments()
         let verifier = SuiteVerifier(trust: trust, allowedBundleIDs: catalog.sellingBundleIDs.union([TomSuiteConfig.bundleID]), acceptedEnvironments: environments)
         let keychain = KeychainEntitlementStore(accessGroup: Self.keychainAccessGroup(), service: TomSuiteConfig.keychainService)
         let stores: [SuiteEntitlementStore] = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -67,9 +63,22 @@ final class TomSuite {
         access = SuiteAccess(verifier: verifier, stores: stores, own: StoreKitSuiteSource(bundleID: TomSuiteConfig.bundleID), catalog: catalog)
     }
 
+    /// Production receipts always count. Debug and Xcode builds also accept sandbox and Xcode-test receipts, and so do
+    /// TestFlight and App Review builds (they carry a sandbox receipt), so a tester or reviewer can buy and unlock.
+    nonisolated static func acceptedEnvironments() -> Set<SuiteEnvironment> {
+        #if DEBUG
+        return [.production, .sandbox, .xcode]
+        #else
+        // KVC: the typed property is deprecated in iOS 18 and warnings are errors.
+        let sandbox = (Bundle.main.value(forKey: "appStoreReceiptURL") as? URL)?.lastPathComponent == "sandboxReceipt"
+        return sandbox ? [.production, .sandbox] : [.production]
+        #endif
+    }
+
     /// Call at launch: installs the Suite paywall, listens for purchases and reads the entitlement.
     func start(plus: PlusAccess) {
         plus.makeSuitePaywall = { AnyView(TomPaywallSheet(refresh: { await self.refresh(plus: plus) })) }
+        plus.afterPurchaseOrRestore = { [weak self] in await self?.refresh(plus: plus) }
         if updatesTask == nil {
             updatesTask = Task { [weak self] in
                 for await update in Transaction.updates {
@@ -86,6 +95,7 @@ final class TomSuite {
         refreshing = true; defer { refreshing = false }
         _ = await access.refresh()
         plus.suiteUnlocked = await access.covers(bundleID: TomSuiteConfig.bundleID)
+        await plus.refresh()   // Tom's own purchase too, so the Plus sheet and the mixer read the same state after any purchase or restore
     }
 
     /// The shared keychain group needs the team prefix, read from the app's own default group via one probe item.
