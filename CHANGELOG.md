@@ -2,6 +2,7 @@
 
 ## 1.0.0 — 2026-12-19
 
+- **Terms of Use and Privacy Policy links on the Tom Plus sheet,** as App Review requires wherever something can be bought.
 - **Custom mix for Radio (Apple and Android).** Pick your own set of genres and Radio plays new songs across just those. The core accepts a station id like `mix:jazz,lofi` (the Mix station over the listed styles), so Back, the quick first song and the cover art work as they do on any station. Your picks are remembered on this device; nothing is sent anywhere.
 - **Tom Plus unlock in TestFlight and App Review.** The Suite verifier now accepts the sandbox receipts those builds carry, and Tom re-reads its own and the Suite entitlement after every purchase and restore.
 - **Radio no longer crashes when a station starts.** The Now Playing artwork handler was tied to the main thread, but the system asks for the picture on its own queue.

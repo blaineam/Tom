@@ -48,6 +48,10 @@ struct PaywallView: View {
                         Text("Also included with the Miller Suite subscription if you have one.").font(.footnote).foregroundStyle(Theme.muted)
                     }
                     if let m = model.plus.message { Text(m).font(.footnote).foregroundStyle(Theme.danger) }
+                    HStack(spacing: 18) {
+                        Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                        Link("Privacy Policy", destination: URL(string: "https://wemiller.com/privacy/")!)
+                    }.font(.footnote).tint(Theme.accent)
                 }
                 .padding(20).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
