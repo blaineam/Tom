@@ -50,3 +50,12 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: mac, path: apple/macshots, if-no-files-found: ignore }
+      - name: Small copies in the log
+        if: always()
+        run: |
+          cd apple
+          for f in shots/phone-plan.png shots/phone-radio.png shots/phone-plan-plus.png shots/phone-radio-plus.png shots/phone-songs.png shots/pad-radio.png shots/pad-plan.png macshots/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 55 --resampleWidth 520 "$f" --out small.jpg >/dev/null
+            echo "IMG-BEGIN $(basename $f .png)"; base64 -i small.jpg | fold -w 200; echo "IMG-END"
+          done
