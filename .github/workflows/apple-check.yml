@@ -4,38 +4,83 @@ on:
     branches: [ci-check-plan-siri]
 permissions:
   contents: read
+concurrency: { group: apple-check, cancel-in-progress: true }
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-26, name: current }
-          - { os: macos-27, name: next }
+          - { os: macos-26, name: tests }
+          - { os: xcode-27, name: tests }
+          - { os: xcode-27, name: suite }
+          - { os: xcode-27, name: shots }
+    name: ${{ matrix.name }} ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Tools
+      - name: Core
         run: |
-          ls -d /Applications/Xcode*; xcodebuild -version; swift --version; xcrun simctl list runtimes
+          xcodebuild -version; swift --version
           rustup target add aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim
           which xcodegen || brew install xcodegen
-      - name: Core
-        run: sed -i '' 's/ --offline//' apple/scripts/build-xcframework.sh && apple/scripts/build-xcframework.sh 2>&1 | tail -5
+          sed -i '' 's/ --offline//' apple/scripts/build-xcframework.sh && apple/scripts/build-xcframework.sh 2>&1 | tail -3
+          cd apple && xcodegen generate
       - name: TomKit tests
-        run: cd apple/TomKit && swift test 2>&1 | tail -150
-      - name: iOS simulator build
-        if: always()
+        if: matrix.name == 'tests'
+        run: cd apple/TomKit && swift test 2>&1 | grep -E "error|✘|warning|Test run|SiriStart|tuneAndWait"
+      - name: iOS and Mac builds
+        if: matrix.name == 'tests'
         run: |
           set -o pipefail
-          cd apple && xcodegen generate && git diff --stat
-          xcodebuild -project Tom.xcodeproj -scheme Tom -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning|BUILD|appintents" | sort -u | head -80
-          M=$(find build-ios -name "extract.actionsdata" -path "*Tom.app*" | head -1); python3 -c "
-          import json,sys
-          d=json.load(open('$M')); print(list(d.keys())); print('actions',list(d.get('actions',{}).keys())); print('queries',list(d.get('queries',{}).keys())); print('entities',list(d.get('entities',{}).keys())); print(json.dumps(d.get('autoShortcuts'))[:3000])"
-      - name: macOS build
-        if: always()
+          cd apple
+          for d in 'iOS Simulator' macOS; do
+            xcodebuild -project Tom.xcodeproj -scheme Tom -destination "generic/platform=$d" -derivedDataPath build-ci CODE_SIGNING_ALLOWED=NO build > log.txt 2>&1 || true
+            grep -E "error:|warning:|BUILD " log.txt | sort -u | cut -c1-400 | head -60
+          done
+          M=$(find build-ci -name "extract.actionsdata" -path "*simulator/Tom.app*" | head -1); python3 -c "
+          import json
+          d=json.load(open('$M'))
+          for k in ('actions','queries','entities','enums','assistantIntents','assistantEntities'):
+              v=d.get(k); print(k, list(v.keys()) if isinstance(v,dict) else json.dumps(v)[:1500])
+          print(json.dumps(d.get('queries'))[:1500])"
+      - name: Suite variant compiles
+        if: matrix.name == 'suite'
         run: |
-          set -o pipefail
-          cd apple && xcodebuild -project Tom.xcodeproj -scheme Tom -destination 'generic/platform=macOS' -derivedDataPath build-mac CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning:|BUILD" | sort -u | head -60
+          git clone -q --depth 1 https://github.com/blaineam/ark "$RUNNER_TEMP/ark"
+          echo '{"games":[],"utilities":["com.blainemiller.Tom"]}' > "$RUNNER_TEMP/reg.json"
+          curl -fsSL -o "$RUNNER_TEMP/root.cer" https://www.apple.com/certificateauthority/AppleRootCA-G3.cer
+          cd apple
+          MILLER_SUITE_PATH="$RUNNER_TEMP/ark/MillerSuite" MILLER_SUITE_REGISTRY="$RUNNER_TEMP/reg.json" MILLER_SUITE_ROOT_CERT="$RUNNER_TEMP/root.cer" ./tools/gen-suite-project.sh
+          for d in 'iOS' macOS; do
+            xcodebuild -project Tom.xcodeproj -scheme Tom -configuration Release -destination "generic/platform=$d" -derivedDataPath build-ci CODE_SIGNING_ALLOWED=NO build > log.txt 2>&1 || true
+            grep -E "error:|warning:|BUILD " log.txt | sort -u | cut -c1-400 | head -60
+          done
+      - name: Screenshots
+        if: matrix.name == 'shots'
+        run: |
+          cd apple; mkdir -p shots
+          xcodebuild -project Tom.xcodeproj -scheme Tom -destination "generic/platform=iOS Simulator" -derivedDataPath build-ci CODE_SIGNING_ALLOWED=NO build > log.txt 2>&1 || grep error: log.txt | head
+          APP=$(find build-ci -name Tom.app -path "*simulator*" | head -1)
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -20
+          shoot() { # name udid scene plus
+            [ "$4" = 1 ] && export SIMCTL_CHILD_TOM_PLUS=1 || unset SIMCTL_CHILD_TOM_PLUS
+            xcrun simctl terminate "$2" com.blainemiller.Tom || true
+            xcrun simctl launch "$2" com.blainemiller.Tom -TomScene "$3" -TomSilent YES; sleep 9
+            xcrun simctl io "$2" screenshot "shots/$1.png"
+          }
+          P=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-9]" | grep -oE "[0-9A-F-]{36}")
+          I=$(xcrun simctl list devices available | grep -m1 -E "iPad" | grep -oE "[0-9A-F-]{36}")
+          for u in $P $I; do xcrun simctl bootstatus "$u" -b >/dev/null; xcrun simctl install "$u" "$APP"; done
+          for s in melody composer radio songs plan; do shoot "phone-$s" $P $s 0; done
+          shoot phone-plan-plus $P plan 1; shoot phone-radio-plus $P radio 1
+          shoot pad-radio $I radio 0; shoot pad-plan $I plan 0
+          xcodebuild -project Tom.xcodeproj -scheme Tom -destination "generic/platform=macOS" -derivedDataPath build-ci CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > log.txt 2>&1 || grep error: log.txt | head
+          M=$(find build-ci -name Tom.app -path "*Products/Debug/*" | head -1)
+          for s in radio plan; do open -n "$M" --args -TomScene $s -TomSilent YES; sleep 9; screencapture -x "shots/mac-$s.png" || true; pkill -x Tom || true; sleep 1; done
+          open -n "$M" --args -TomScene radio -TomSilent YES -TomWindow 640x700; sleep 9; screencapture -x shots/mac-radio-narrow.png || true; pkill -x Tom || true
+          ls -la shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.name == 'shots'
+        with: { name: shots, path: apple/shots }
