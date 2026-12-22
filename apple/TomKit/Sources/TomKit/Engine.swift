@@ -62,6 +62,11 @@ public enum TomError: LocalizedError {
     public var errorDescription: String? { if case .engine(let m) = self { return m } else { return nil } }
 }
 
+/// So Siri and Shortcuts say the reason instead of "something went wrong".
+extension TomError: CustomLocalizedStringResourceConvertible {
+    public var localizedStringResource: LocalizedStringResource { "\(errorDescription ?? "Something went wrong.")" }
+}
+
 /// What a shared link or pasted tag turned out to be.
 public enum SharedItem: Sendable {
     case melody(TomSong, MelodyRecipe)

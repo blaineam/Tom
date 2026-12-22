@@ -9,7 +9,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "7"
+    CURRENT_PROJECT_VERSION: "8"
     ARCHS: arm64
     EXCLUDED_ARCHS: x86_64
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
@@ -27,6 +27,11 @@ targets:
       path: App/Resources/Info.plist
       properties:
         CFBundleDisplayName: Tom
+        # "Tom" alone is easy for Siri to take for a person, so it also answers to these.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Tom Radio
+          - INAlternativeAppName: Tom Music
+          - INAlternativeAppName: Tom Music Machine
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

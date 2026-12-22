@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Your plan, any time (Apple).** Every tab has a Tom Plus button (the Mac also has it in the Tom menu). The screen it opens starts with your current plan: Free, monthly or yearly with the date it renews or ends, owned for good, or included with the Miller Suite, with a button to manage a subscription.
+- **Siri starts Radio reliably (Apple).** "Play synthwave radio on Tom" wasn't among the phrases Tom gave Siri; now the usual ways to ask are, along with names Siri tends to hear ("synth wave", "lo fi"). On iOS and macOS 27, where Siri treats "play" as a request to audio apps, Tom now answers through Apple's audio schema, so the request doesn't go to Apple Music. And Tom reports back only once music is playing: before, iOS could put it to sleep while the first song was still being written, so nothing played unless the app was already open.
+
 ## 1.0.0 — 2026-12-19
 
 - **Terms of Use and Privacy Policy links on the Tom Plus sheet,** as App Review requires wherever something can be bought.
