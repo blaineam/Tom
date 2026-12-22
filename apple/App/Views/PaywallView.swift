@@ -67,6 +67,7 @@ struct PaywallView: View {
             #endif
         }
         .preferredColorScheme(.dark)
+        .onAppear { PlansOffer.plansOpened() }
         .task {   // what's shown is what the store says now, not what it said at launch
             await model.plus.afterPurchaseOrRestore?()
             await model.plus.refresh()

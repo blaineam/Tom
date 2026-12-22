@@ -69,8 +69,13 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .animation(.snappy, value: model.player.song != nil)
+        .plansOffer()
+        .onChange(of: model.tab) { PlansOffer.calmMoment() }
         .sheet(item: $model.paywall) { PaywallView(highlight: $0.feature) }
-        .sheet(item: Binding(get: { model.exporting.map { ExportItem(rendered: $0) } }, set: { if $0 == nil { model.exporting = nil } })) { ExportSheet(rendered: $0.rendered, blueprint: model.blueprint) }
+        .sheet(item: Binding(get: { model.exporting.map { ExportItem(rendered: $0) } }, set: { if $0 == nil { model.exporting = nil } }), onDismiss: {
+            PlansOffer.finishedSomething()
+            PlansOffer.calmMoment()
+        }) { ExportSheet(rendered: $0.rendered, blueprint: model.blueprint) }
         .alert("Tom", isPresented: Binding(get: { model.message != nil && model.tab != .songs }, set: { if !$0 { model.message = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.message ?? "") }

@@ -50,7 +50,7 @@ struct ComposerView: View {
                     if let s = model.composed?.song {
                         Divider()
                         Button { model.exporting = model.composed } label: { Label("Share and export…", systemImage: "square.and.arrow.up") }
-                        Button { model.library.save(s); Haptics.good() } label: { Label("Save to Songs", systemImage: "heart") }
+                        Button { model.library.save(s); PlansOffer.finishedSomething(); Haptics.good() } label: { Label("Save to Songs", systemImage: "heart") }
                     }
                     Divider()
                     Button(role: .destructive) { model.clearComposer() } label: { Label("Clear", systemImage: "trash") }
