@@ -55,6 +55,8 @@ final class PlusAccess {
     nonisolated static let productIDs = [monthlyID, yearlyID, lifetimeID]
 
     private(set) var isUnlocked = false
+    /// What is active right now, the strongest first. Empty on the free plan.
+    private(set) var plans: [PlusPlan] = []
     private(set) var products: [Product] = []
     private(set) var isWorking = false
     var message: String?
@@ -64,7 +66,10 @@ final class PlusAccess {
     var afterPurchaseOrRestore: (() async -> Void)?
     /// Set by the Suite layer when the Suite covers Tom.
     var suiteUnlocked = false { didSet { recompute() } }
+    /// Set by the Suite layer with it: which Suite plan that is, for the plan screen.
+    var suitePlan: PlusPlan? { didSet { recompute() } }
     private var ownUnlocked = false { didSet { recompute() } }
+    private var ownPlans: [PlusPlan] = [] { didSet { recompute() } }
     private var updates: Task<Void, Never>?
 
     init() {
@@ -86,13 +91,25 @@ final class PlusAccess {
 
     func refresh() async {
         var own = false
+        var found: [PlusPlan] = []
         for await result in Transaction.currentEntitlements {
-            if case .verified(let tx) = result, Self.productIDs.contains(tx.productID), tx.revocationDate == nil { own = true }
+            if case .verified(let tx) = result, Self.productIDs.contains(tx.productID), tx.revocationDate == nil {
+                own = true
+                found.append(await Self.plan(for: tx))
+            }
         }
         #if DEBUG
-        if ProcessInfo.processInfo.environment["TOM_PLUS"] == "1" { own = true }
+        if ProcessInfo.processInfo.environment["TOM_PLUS"] == "1" { own = true; if found.isEmpty { found = [.lifetime] } }
         #endif
         ownUnlocked = own
+        ownPlans = found
+    }
+
+    private static func plan(for tx: StoreKit.Transaction) async -> PlusPlan {
+        if tx.productID == lifetimeID { return .lifetime }
+        var renews: Bool?
+        if let status = await tx.subscriptionStatus, case .verified(let info) = status.renewalInfo { renews = info.willAutoRenew }
+        return .subscription(tx.productID == yearlyID ? .yearly : .monthly, ends: tx.expirationDate, renews: renews)
     }
 
     func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { Self.productIDs.firstIndex(of: $0.id) ?? 9 < Self.productIDs.firstIndex(of: $1.id) ?? 9 } }
@@ -109,5 +126,8 @@ final class PlusAccess {
         do { try await AppStore.sync(); await refresh(); await afterPurchaseOrRestore?(); if !isUnlocked { message = "No earlier purchase found for this Apple account." } } catch { message = error.localizedDescription }
     }
 
-    private func recompute() { isUnlocked = ownUnlocked || suiteUnlocked }
+    private func recompute() {
+        isUnlocked = ownUnlocked || suiteUnlocked
+        plans = PlusPlan.ordered(ownPlans + (suiteUnlocked ? [suitePlan ?? .included(in: "Miller Suite", ends: nil, renews: nil)] : []))
+    }
 }
