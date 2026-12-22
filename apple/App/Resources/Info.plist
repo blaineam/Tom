@@ -31,6 +31,21 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Tom Radio</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Tom Music</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Tom Music Machine</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>

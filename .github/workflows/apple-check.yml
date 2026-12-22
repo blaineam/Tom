@@ -1,0 +1,41 @@
+name: apple-check
+on:
+  push:
+    branches: [ci-check-plan-siri]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, name: current }
+          - { os: macos-27, name: next }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Tools
+        run: |
+          ls -d /Applications/Xcode*; xcodebuild -version; swift --version; xcrun simctl list runtimes
+          rustup target add aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim
+          which xcodegen || brew install xcodegen
+      - name: Core
+        run: sed -i '' 's/ --offline//' apple/scripts/build-xcframework.sh && apple/scripts/build-xcframework.sh 2>&1 | tail -5
+      - name: TomKit tests
+        run: cd apple/TomKit && swift test 2>&1 | tail -150
+      - name: iOS simulator build
+        if: always()
+        run: |
+          set -o pipefail
+          cd apple && xcodegen generate && git diff --stat
+          xcodebuild -project Tom.xcodeproj -scheme Tom -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning|BUILD|appintents" | sort -u | head -80
+          M=$(find build-ios -name "extract.actionsdata" -path "*Tom.app*" | head -1); python3 -c "
+          import json,sys
+          d=json.load(open('$M')); print(list(d.keys())); print('actions',list(d.get('actions',{}).keys())); print('queries',list(d.get('queries',{}).keys())); print('entities',list(d.get('entities',{}).keys())); print(json.dumps(d.get('autoShortcuts'))[:3000])"
+      - name: macOS build
+        if: always()
+        run: |
+          set -o pipefail
+          cd apple && xcodebuild -project Tom.xcodeproj -scheme Tom -destination 'generic/platform=macOS' -derivedDataPath build-mac CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error|warning:|BUILD" | sort -u | head -60

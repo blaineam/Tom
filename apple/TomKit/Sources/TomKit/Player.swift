@@ -29,6 +29,10 @@ public final class Player {
     private var pausedFrame = 0
     private var generation = 0
     private var remoteReady = false
+    /// The listener asked for music and hasn't paused it since. An interruption (a call, Siri talking) doesn't clear it.
+    private var wantsToPlay = false
+    /// Why the last start didn't take, for a request that has to report back.
+    public private(set) var startProblem: String?
 
     public init() {
         engine.attach(node)
@@ -39,7 +43,8 @@ public final class Player {
             let shouldResume = (n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
             Task { @MainActor in
                 guard let self else { return }
-                if type == .began { self.pause() } else if type == .ended && shouldResume { self.play() }
+                if type == .began { let wanted = self.wantsToPlay; self.pause(); self.wantsToPlay = wanted }
+                else if type == .ended && shouldResume && self.wantsToPlay { self.play() }
             }
         }
         #endif
@@ -80,18 +85,42 @@ public final class Player {
 
     public func play() {
         guard let song else { return }
+        wantsToPlay = true
         if isPlaying { return }
+        startProblem = nil
         activateSession()
         if pausedFrame >= song.left.count { pausedFrame = 0 }
         schedule(from: pausedFrame)
-        do { if !engine.isRunning { try engine.start() } } catch { return }
+        do { if !engine.isRunning { try engine.start() } } catch {
+            generation += 1; node.stop()   // drop the queued song, or the next try would play it twice
+            startProblem = error.localizedDescription
+            return
+        }
         node.play()
         isPlaying = true
         setupRemoteCommands()
         updateNowPlaying()
     }
 
+    /// For Siri and Shortcuts: claims the audio session before the song is written. The system lets an app start sound in the
+    /// background only while it is handling the request, and writing the first song takes a moment.
+    public func prepareForRequest() { wantsToPlay = true; activateSession() }
+
+    /// For Siri and Shortcuts: returns once sound is really coming out. Siri may still be holding the speaker when the song is
+    /// ready, and a start is refused then, so it tries again for a few seconds. Stops trying if the listener pauses.
+    public func ensurePlaying(attempts: Int = 16, every wait: Duration = .milliseconds(300)) async -> Bool {
+        for n in 0..<max(1, attempts) {
+            if n > 0 { try? await Task.sleep(for: wait) }
+            if !wantsToPlay { return true }   // paused meanwhile: the listener's choice, not a failure
+            if Task.isCancelled { return isPlaying }
+            if !isPlaying { play() }
+            if isPlaying && engine.isRunning { return true }
+        }
+        return isPlaying
+    }
+
     public func pause() {
+        wantsToPlay = false
         guard isPlaying else { return }
         pausedFrame = currentFrame()
         generation += 1
@@ -103,6 +132,7 @@ public final class Player {
     public func toggle() { isPlaying ? pause() : play() }
 
     public func stop() {
+        wantsToPlay = false
         generation += 1
         node.stop()
         isPlaying = false
@@ -166,7 +196,7 @@ public final class Player {
         #if os(iOS)
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .default)
-        try? s.setActive(true)
+        do { try s.setActive(true) } catch { startProblem = error.localizedDescription }
         #endif
     }
 
