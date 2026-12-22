@@ -10,7 +10,9 @@ import MillerSuite
 @MainActor
 enum PlansOffer {
     #if canImport(MillerSuite)
-    static let center: SuiteOfferCenter = {
+    static let center = makeCenter()
+
+    private static func makeCenter() -> SuiteOfferCenter {
         let center = SuiteOfferCenter(
             policy: SuiteOfferPolicy(appID: TomSuiteConfig.bundleID, rules: .utility),
             productIDs: PlusAccess.productIDs + StoreKitSuiteSource.productIDs(bundleID: TomSuiteConfig.bundleID, family: .utility),
@@ -22,7 +24,7 @@ enum PlansOffer {
         // Screenshot and QA runs open on a fixed scene; nothing may cover it.
         center.isEnabled = UserDefaults.standard.string(forKey: "TomWindow") == nil
         return center
-    }()
+    }
     #endif
 
     static func finishedSomething() {
