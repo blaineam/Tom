@@ -113,7 +113,7 @@ public final class Player {
             if n > 0 { try? await Task.sleep(for: wait) }
             if !wantsToPlay { return true }   // paused meanwhile: the listener's choice, not a failure
             if Task.isCancelled { return isPlaying }
-            if !isPlaying { play() }
+            if !isPlaying { play() } else if !engine.isRunning { recoverFromRouteChange() }   // stopped underneath us
             if isPlaying && engine.isRunning { return true }
         }
         return isPlaying
