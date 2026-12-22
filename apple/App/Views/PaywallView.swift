@@ -82,7 +82,7 @@ struct PaywallView: View {
             } else {
                 ForEach(Array(model.plus.plans.enumerated()), id: \.offset) { _, p in planRow(p.title, p.detail(), symbol: "checkmark.seal.fill") }
                 if PlusPlan.paysTwice(model.plus.plans) {
-                    Text("You own Tom Plus for good, so you can cancel the subscription and keep everything.").font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    Text("You have Tom Plus for good, so you can cancel the Tom Plus subscription and keep everything.").font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 }
                 if model.plus.plans.contains(where: \.isSubscription) {
                     Button("Manage subscription", action: manage).buttonStyle(SoftButtonStyle())

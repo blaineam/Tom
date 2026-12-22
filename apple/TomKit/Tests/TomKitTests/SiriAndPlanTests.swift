@@ -49,6 +49,8 @@ import Testing
         #expect(PlusPlan.paysTwice([.lifetime, monthly]))
         #expect(!PlusPlan.paysTwice([.lifetime, .subscription(.monthly, ends: later, renews: false)]))
         #expect(!PlusPlan.paysTwice([monthly]))
+        #expect(PlusPlan.paysTwice([monthly, .included(in: "Ultimate Lifetime", ends: nil, renews: false)]))
+        #expect(!PlusPlan.paysTwice([.lifetime, .included(in: "Miller Suite", ends: later, renews: true)]), "the Suite covers more than Tom")
         #expect(monthly.isSubscription && !PlusPlan.lifetime.isSubscription && !PlusPlan.included(in: "Ultimate Lifetime", ends: nil, renews: false).isSubscription)
     }
 }

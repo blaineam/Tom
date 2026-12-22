@@ -54,8 +54,9 @@ public enum PlusPlan: Equatable, Sendable {
         return plans.sorted { $0.rank < $1.rank }.filter { seen.insert($0.rank).inserted }
     }
 
-    /// True when a subscription is still running although Tom Plus is already owned for good.
+    /// True when a Tom Plus subscription is still running although Tom Plus is already owned for good, here or with the Suite.
     public static func paysTwice(_ plans: [PlusPlan]) -> Bool {
-        plans.contains(.lifetime) && plans.contains { if case .subscription(_, _, let renews) = $0 { return renews != false } else { return false } }
+        plans.contains { if case .included(_, nil, false?) = $0 { return true } else { return $0 == .lifetime } }
+            && plans.contains { if case .subscription(_, _, let renews) = $0 { return renews != false } else { return false } }
     }
 }
