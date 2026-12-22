@@ -140,7 +140,10 @@ struct RadioView: View {
                                 }.contentShape(Rectangle())
                             }.buttonStyle(.plain)
                             let saved = model.library.contains(h.link)
-                            Button { saved ? model.library.remove(h.link) : model.library.save(h.link, title: h.title, style: h.style); Haptics.tick() } label: {
+                            Button {
+                                if saved { model.library.remove(h.link) } else { model.library.save(h.link, title: h.title, style: h.style); PlansOffer.finishedSomething() }
+                                Haptics.tick()
+                            } label: {
                                 Image(systemName: saved ? "heart.fill" : "heart").foregroundStyle(saved ? Theme.accent : Theme.muted).frame(width: 44, height: 44)
                             }.buttonStyle(.plain).accessibilityLabel(saved ? "Remove from Songs" : "Save to Songs")
                         }

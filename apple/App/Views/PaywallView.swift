@@ -58,6 +58,7 @@ struct PaywallView: View {
             #endif
         }
         .preferredColorScheme(.dark)
+        .onAppear { PlansOffer.plansOpened() }
     }
 
     private static func title(_ p: Product) -> String {
