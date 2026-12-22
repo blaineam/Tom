@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false }
       - run: best="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"; sudo xcode-select -s "$best/Contents/Developer"; brew install xcodegen
-      - run: rustup target add aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; bash apple/scripts/build-xcframework.sh 2>&1 | tail -5
+      - run: rustup target add aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; (cd core && cargo fetch --locked); set -o pipefail; bash apple/scripts/build-xcframework.sh 2>&1 | tail -5
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { repository: blaineam/ark, ref: paywall-engagement, path: _ark, persist-credentials: false }
       - name: Suite project
