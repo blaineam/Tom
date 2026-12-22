@@ -90,8 +90,16 @@ struct PlanButton: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         let on = model.plus.isUnlocked
-        Button { model.showPlan() } label: { Label(on ? "Your plan" : "Tom Plus", systemImage: on ? "checkmark.seal.fill" : "plus.circle").labelStyle(.titleAndIcon) }
+        Button { model.showPlan() } label: {
+            #if os(iOS)
+            // The iPhone's bar drops a label's words and keeps its symbol, and a bare plus reads as "add". Words only, then.
+            Text(on ? "My plan" : "Tom Plus").fontWeight(.semibold)
+            #else
+            Label(on ? "Your plan" : "Tom Plus", systemImage: on ? "checkmark.seal.fill" : "plus.circle").labelStyle(.titleAndIcon)
+            #endif
+        }
             .tint(Theme.accent)
+            .accessibilityLabel(on ? "Your plan" : "Tom Plus")
             .accessibilityHint("Shows your current plan and what Tom Plus adds")
             .accessibilityIdentifier("plan-button")
     }
