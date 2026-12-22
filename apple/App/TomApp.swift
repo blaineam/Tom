@@ -32,6 +32,7 @@ struct TomApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .task {
+                    TomShortcuts.updateAppShortcutParameters()   // refreshes the phrases Siri holds after an update
                     #if canImport(MillerSuite)
                     TomSuite.shared.start(plus: model.plus)
                     #endif
@@ -45,6 +46,7 @@ struct TomApp: App {
         .defaultSize(width: Self.qaSize.width, height: Self.qaSize.height)
         .windowResizability(.contentMinSize)
         .commands {
+            CommandGroup(after: .appInfo) { Button("Tom Plus and Your Plan…") { model.showPlan() } }
             CommandMenu("Playback") {
                 Button(model.player.isPlaying ? "Pause" : "Play") { model.player.toggle() }.keyboardShortcut(.space, modifiers: [])
                 Button("New Melody") { model.tab = .melody; model.newMelody() }.keyboardShortcut("n", modifiers: [.command])
@@ -80,9 +82,23 @@ struct RootView: View {
     }
 
     private func screen<V: View>(@ViewBuilder _ v: () -> V) -> some View {
-        NavigationStack { v() }
+        NavigationStack {
+            v().toolbar { ToolbarItem(placement: .primaryAction) { PlanButton() } }
+        }
             .safeAreaInset(edge: .bottom) { MiniPlayer() }
             .background(Theme.body)
+    }
+}
+
+/// Opens the Tom Plus screen from every tab, and shows at a glance whether Plus is on.
+struct PlanButton: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        let on = model.plus.isUnlocked
+        Button { model.showPlan() } label: { Label(on ? "Your plan" : "Tom Plus", systemImage: on ? "checkmark.seal.fill" : "plus.circle").labelStyle(.titleAndIcon) }
+            .tint(Theme.accent)
+            .accessibilityHint("Shows your current plan and what Tom Plus adds")
+            .accessibilityIdentifier("plan-button")
     }
 }
 

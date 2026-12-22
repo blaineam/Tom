@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Your plan, any time (Apple).** Every tab has a Tom Plus button (the Mac also has it in the Tom menu). The screen it opens starts with your current plan: Free, monthly or yearly with the date it renews or ends, owned for good, or included with the Miller Suite, with a button to manage a subscription.
+- **Siri starts Radio reliably (Apple).** "Play synthwave radio on Tom" wasn't among the phrases Tom gave Siri; now the usual ways to ask are, along with names Siri tends to hear ("synth wave", "lo fi"). On iOS and macOS 27, where Siri treats "play" as a request to audio apps, Tom now answers through Apple's audio schema, so the request doesn't go to Apple Music. And Tom reports back only once music is playing: before, iOS could put it to sleep while the first song was still being written, so nothing played unless the app was already open.
+
 ## 1.0.0 — 2026-12-19
 
 - **Custom mix for Radio (Apple and Android).** Pick your own set of genres and Radio plays new songs across just those. The core accepts a station id like `mix:jazz,lofi` (the Mix station over the listed styles), so Back, the quick first song and the cover art work as they do on any station. Your picks are remembered on this device; nothing is sent anywhere.

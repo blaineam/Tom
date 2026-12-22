@@ -48,6 +48,17 @@ public final class Radio {
         play(index: 0, quickStart: Radio.quickStart(forIndex: 0))
     }
 
+    /// Tune in and return only once the first song is playing, or say why it isn't. Siri and Shortcuts need this: when their
+    /// request returns, the system may put the app to sleep, and a song still being written then never starts.
+    public func tuneAndWait(to s: StationInfo, seed fixed: String? = nil) async throws {
+        player.prepareForRequest()
+        tune(to: s, seed: fixed)
+        await work?.value
+        if let error { throw TomError.engine(error) }
+        guard station?.id == s.id, now != nil else { throw CancellationError() }   // another station was picked meanwhile
+        guard await player.ensurePlaying() else { throw TomError.engine("Tom wrote the song but couldn't start the sound. Try again in a moment.") }
+    }
+
     /// Only a station's first song is the quick, short one; every other index (going back included) is a full song.
     nonisolated public static func quickStart(forIndex n: Int) -> Bool { n == 0 }
 

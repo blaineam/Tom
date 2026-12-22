@@ -179,6 +179,30 @@ final class AppModel {
 
     func tune(_ s: StationInfo) { source = .radio; configureTransport(); radio.tune(to: s); Haptics.thud() }
 
+    /// Siri and Shortcuts: tune in and wait until the station is really playing.
+    func start(station s: StationInfo) async throws {
+        tab = .radio; source = .radio; configureTransport()
+        try await radio.tuneAndWait(to: s)
+    }
+
+    func station(spoken text: String) -> StationInfo? {
+        switch SpokenStation.match(text, ids: stations.map(\.id)) {
+        case .station(let id): stations.first { $0.id == id }
+        case .anything: anyStation
+        case .unknown: nil
+        }
+    }
+    /// A shared station link, if that's what it is.
+    func station(link: URL) -> StationInfo? {
+        guard case .radio(let id)? = try? Tom.decode(link.absoluteString) else { return nil }
+        return stations.first { $0.id == (id ?? "mix") }
+    }
+    /// What "play Tom radio" means: the Mix.
+    var anyStation: StationInfo? { stations.first { $0.id == "mix" } ?? stations.first }
+
+    /// The Tom Plus screen, with the current plan at the top. Reachable from every tab and, on the Mac, the app menu.
+    func showPlan() { paywall = PaywallRequest(feature: nil) }
+
     // MARK: playback plumbing
 
     private func configureTransport() {
@@ -301,7 +325,7 @@ extension AppModel {
 
 // MARK: screenshots and QA
 extension AppModel {
-    /// `-TomScene melody|composer|radio|songs` (with `-TomSilent YES`) opens a fixed, silent, deterministic screen for
+    /// `-TomScene melody|composer|radio|songs|plan` (with `-TomSilent YES`) opens a fixed, silent, deterministic screen for
     /// the screenshot and QA runs in the Hank guest. Does nothing without the argument.
     func applyScreenshotScene() {
         let d = UserDefaults.standard
@@ -325,6 +349,7 @@ extension AppModel {
             for (tag, style) in [("moonlit-harbor", "lofi"), ("quiet-owl-7", "jazz"), ("neon-tide-3", "synthwave")] {
                 if let s = try? Tom.song(tag: tag, length: "short", style: style) { library.save(s) }
             }
+        case "plan": showPlan()
         default: break
         }
     }

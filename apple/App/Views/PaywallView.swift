@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import TomKit
 
 /// The optional Tom Plus sheet. Honest copy, no pressure, and no price text of our own: StoreKit supplies it.
 struct PaywallView: View {
@@ -7,6 +8,8 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     var highlight: PlusFeature?
     @State private var showSuite = false
+    @State private var managing = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -16,6 +19,7 @@ struct PaywallView: View {
                         Text("Tom Plus").font(.largeTitle.weight(.heavy))
                         Text("Optional extras that make saving Tom's music as audio files quick and easy, ready for your own projects.").font(.headline).foregroundStyle(Theme.muted)
                     }
+                    currentPlan
                     Card {
                         ForEach(PlusFeature.allCases) { f in
                             HStack(alignment: .top, spacing: 14) {
@@ -31,7 +35,8 @@ struct PaywallView: View {
                             .font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                     }
                     if model.plus.isUnlocked {
-                        Label("Tom Plus is on. Thank you.", systemImage: "checkmark.seal.fill").font(.headline).foregroundStyle(Theme.accent)
+                        Text("Thank you for supporting Tom.").font(.headline).foregroundStyle(Theme.accent)
+                        Button("Restore purchases") { Task { await model.plus.restore() } }.buttonStyle(SoftButtonStyle()).disabled(model.plus.isWorking)
                     } else {
                         ForEach(model.plus.products, id: \.id) { p in
                             Button { Task { await model.plus.buy(p) } } label: {
@@ -59,6 +64,52 @@ struct PaywallView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { PlansOffer.plansOpened() }
+        .task {   // what's shown is what the store says now, not what it said at launch
+            await model.plus.afterPurchaseOrRestore?()
+            await model.plus.refresh()
+            if model.plus.products.isEmpty { await model.plus.loadProducts() }
+        }
+        #if os(iOS)
+        .manageSubscriptionsSheet(isPresented: $managing)
+        #endif
+    }
+
+    /// The current plan, first thing on the screen, for people who pay and people who don't.
+    private var currentPlan: some View {
+        Card {
+            Text("Your plan").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+            if model.plus.plans.isEmpty {
+                planRow("Free", "Everything in Tom except the extras below.", symbol: "music.note")
+            } else {
+                ForEach(Array(model.plus.plans.enumerated()), id: \.offset) { _, p in planRow(p.title, p.detail(), symbol: "checkmark.seal.fill") }
+                if PlusPlan.paysTwice(model.plus.plans) {
+                    Text("You have Tom Plus for good, so you can cancel the Tom Plus subscription and keep everything.").font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                }
+                if model.plus.plans.contains(where: \.isSubscription) {
+                    Button("Manage subscription", action: manage).buttonStyle(SoftButtonStyle())
+                }
+            }
+        }
+        .accessibilityIdentifier("current-plan")
+    }
+
+    private func planRow(_ title: String, _ detail: String, symbol: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 30).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func manage() {
+        #if os(iOS)
+        managing = true
+        #else
+        openURL(URL(string: "https://apps.apple.com/account/subscriptions")!)
+        #endif
     }
 
     private static func title(_ p: Product) -> String {

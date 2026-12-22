@@ -5,6 +5,7 @@ import MillerSuite
 import Security
 import StoreKit
 import SwiftUI
+import TomKit
 
 // The Miller Suite layer. Built only when the MillerSuite package is linked (see project.suite.yml), so the
 // open-source build is the free tier and carries no private registry, certificate or product ids.
@@ -94,8 +95,16 @@ final class TomSuite {
         guard !refreshing else { return }
         refreshing = true; defer { refreshing = false }
         _ = await access.refresh()
-        plus.suiteUnlocked = await access.covers(bundleID: TomSuiteConfig.bundleID)
+        let covered = await access.covers(bundleID: TomSuiteConfig.bundleID)
+        plus.suitePlan = covered ? await access.current.map(Self.plan(for:)) : nil
+        plus.suiteUnlocked = covered
         await plus.refresh()   // Tom's own purchase too, so the Plus sheet and the mixer read the same state after any purchase or restore
+    }
+
+    /// The Suite plan in the words of the plan screen. A lifetime has no end date to show.
+    nonisolated static func plan(for e: SuiteEntitlement) -> PlusPlan {
+        let name = switch e.tier { case .suite: "Miller Suite"; case .playerWon: "Player Won"; case .ultimate: e.isLifetime ? "Ultimate Lifetime" : "Ultimate" }
+        return e.isLifetime ? .included(in: name, ends: nil, renews: false) : .included(in: name, ends: e.expiresAt, renews: e.willAutoRenew)
     }
 
     /// The shared keychain group needs the team prefix, read from the app's own default group via one probe item.
