@@ -46,7 +46,48 @@ public enum SpokenStation {
             }
         }
         if let best { return .station(best.id) }
-        return all.allSatisfy { filler.contains($0) } ? .anything : .unknown
+        let rest = all.filter { !filler.contains($0) }.joined()
+        if rest.isEmpty { return .anything }
+        return nearly(rest, ids: ids).map(Match.station) ?? .unknown
+    }
+
+    /// The stations to hand over when none was named: the one played last (by name), then the rest in their usual order.
+    public static func offer(_ stations: [StationInfo], lastPlayed name: String?) -> [StationInfo] {
+        guard let last = stations.first(where: { $0.name == name }) else { return stations }
+        return [last] + stations.filter { $0.id != last.id }
+    }
+
+    /// A name misheard by a letter or two ("sentwave", "county"). Only when everything that was said is that close to one
+    /// station's name, and never for short names, where a letter makes a different word.
+    private static func nearly(_ said: String, ids: [String]) -> String? {
+        var best: (id: String, off: Int)?
+        var tied = false
+        for id in ids {
+            for name in Set([id] + (aliases[id] ?? [])) {
+                let target = words(name).joined()
+                let allowed = target.count >= 8 ? 2 : target.count >= 6 ? 1 : 0
+                let off = distance(said, target)
+                guard allowed > 0, off <= allowed, off <= best?.off ?? .max else { continue }
+                if off == best?.off { tied = tied || id != best?.id } else { tied = false; best = (id, off) }
+            }
+        }
+        return tied ? nil : best?.id
+    }
+
+    /// How many letters have to be added, dropped or swapped to turn one into the other.
+    private static func distance(_ a: String, _ b: String) -> Int {
+        let b = Array(b)
+        var row = Array(0...b.count)
+        for (i, x) in a.enumerated() {
+            var diagonal = row[0]
+            row[0] = i + 1
+            for (j, y) in b.enumerated() {
+                let next = min(row[j] + 1, row[j + 1] + 1, diagonal + (x == y ? 0 : 1))
+                diagonal = row[j + 1]
+                row[j + 1] = next
+            }
+        }
+        return row[b.count]
     }
 
     private static func words(_ s: String) -> [String] {

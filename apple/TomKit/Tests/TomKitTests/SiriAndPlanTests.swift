@@ -20,6 +20,21 @@ import Testing
     @Test(arguments: ["Taylor Swift", "popular podcasts", "rocket science", "polka"])
     func somethingElseIsNotAStation(spoken: String) { #expect(SpokenStation.match(spoken, ids: ids) == .unknown) }
 
+    /// Speech recognition is a letter or two off now and then. Everything said has to be that close, so other names don't slip in.
+    @Test(arguments: [("play sentwave radio on Tom", "synthwave"), ("sinth way", "synthwave"), ("county", "country"), ("orchestal music", "orchestral"), ("play maramba on Tom", "marimba")])
+    func aNearMissStillFindsTheStation(spoken: String, id: String) { #expect(SpokenStation.match(spoken, ids: ids) == .station(id), "\(spoken)") }
+
+    /// With no station named, Siri gets them all to pick from, not just the Mix.
+    @Test func offersEveryStationStartingWithTheLastOne() {
+        let all = Tom.catalog().stations
+        let jazz = all.first { $0.id == "jazz" }!
+        let offered = SpokenStation.offer(all, lastPlayed: jazz.name)
+        #expect(offered.first?.id == "jazz")
+        #expect(offered.count == all.count && Set(offered.map(\.id)) == Set(ids))
+        #expect(SpokenStation.offer(all, lastPlayed: nil).map(\.id) == ids)
+        #expect(SpokenStation.offer(all, lastPlayed: "My own mix").map(\.id) == ids)
+    }
+
     @Test func everyStationAnswersToItsOwnNameAndIsCovered() {
         for st in Tom.catalog().stations {
             #expect(SpokenStation.match("play \(st.name) radio on Tom", ids: ids) == .station(st.id), "\(st.name)")
