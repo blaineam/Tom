@@ -20,7 +20,7 @@
       "layers" : [
         {
           "glass" : true,
-          "image-name" : "gecko.svg",
+          "image-name" : "gecko.png",
           "name" : "Gecko"
         }
       ],
