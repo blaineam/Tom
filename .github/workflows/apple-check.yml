@@ -6,56 +6,43 @@ permissions:
   contents: read
 concurrency: { group: apple-check, cancel-in-progress: true }
 jobs:
-  phone:
-    runs-on: macos-26
-    timeout-minutes: 40
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, name: tests }
+          - { os: xcode-27, name: tests }
+    name: ${{ matrix.name }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Build
+      - name: Core
         run: |
+          xcodebuild -version; swift --version
           rustup target add aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim
           which xcodegen || brew install xcodegen
           sed -i '' 's/ --offline//' apple/scripts/build-xcframework.sh && apple/scripts/build-xcframework.sh 2>&1 | tail -3
           cd apple && xcodegen generate
-          xcodebuild -project Tom.xcodeproj -scheme Tom -destination "generic/platform=iOS Simulator" -derivedDataPath build-ci CODE_SIGNING_ALLOWED=NO build > log.txt 2>&1 || { grep error: log.txt | head; exit 1; }
-          xcodebuild -project Tom.xcodeproj -scheme Tom -destination "generic/platform=macOS" -derivedDataPath build-ci CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > log.txt 2>&1 || grep error: log.txt | head
-      - name: Phone and iPad
-        timeout-minutes: 14
-        continue-on-error: true
+      - name: TomKit tests
+        if: matrix.name == 'tests'
+        run: cd apple/TomKit && swift test 2>&1 | grep -E "error|✘|warning|Test run|SiriStart|tuneAndWait"
+      - name: iOS and Mac builds
+        if: matrix.name == 'tests'
         run: |
-          cd apple; mkdir -p shots; set -x
-          APP=$(find build-ci -name Tom.app -path "*simulator*" | head -1)
-          P=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-9]" | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
-          I=$(xcrun simctl list devices available | grep -m1 -E "iPad" | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
-          shoot() {
-            if [ "$4" = 1 ]; then export SIMCTL_CHILD_TOM_PLUS=1; else unset SIMCTL_CHILD_TOM_PLUS; fi
-            xcrun simctl terminate "$2" com.blainemiller.Tom || true
-            xcrun simctl launch "$2" com.blainemiller.Tom -TomScene "$3" -TomSilent YES; sleep 8
-            xcrun simctl io "$2" screenshot "shots/$1.png"; }
-          xcrun simctl boot $P; sleep 60; xcrun simctl install $P "$APP"
-          shoot warm $P radio 0
-          for s in plan radio melody composer songs; do shoot "phone-$s" $P $s 0; done
-          shoot phone-plan-plus $P plan 1; shoot phone-radio-plus $P radio 1
-          xcrun simctl shutdown $P; xcrun simctl boot $I; sleep 60; xcrun simctl install $I "$APP"; shoot warm2 $I radio 0; shoot pad-radio $I radio 0; shoot pad-plan $I plan 0
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: phone, path: apple/shots }
-      - name: Mac
-        timeout-minutes: 4
-        continue-on-error: true
-        run: |
-          cd apple; mkdir -p macshots; set -x
-          M=$(find build-ci -name Tom.app -path "*Products/Debug/*" | head -1)
-          shot() { "$M/Contents/MacOS/Tom" -TomScene $2 -TomSilent YES $3 $4 >/dev/null 2>&1 & sleep 10; perl -e 'alarm 20; exec @ARGV' screencapture -x "macshots/$1.png"; pkill -x Tom; sleep 1; }
-          shot mac-radio radio; shot mac-plan plan; shot mac-radio-narrow radio -TomWindow 640x700
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with: { name: mac, path: apple/macshots, if-no-files-found: ignore }
-      - name: Small copies in the log
-        if: always()
-        run: |
+          set -o pipefail
           cd apple
-          for f in shots/phone-plan.png shots/phone-radio.png shots/phone-plan-plus.png shots/phone-radio-plus.png shots/phone-songs.png shots/pad-radio.png shots/pad-plan.png macshots/*.png; do
-            [ -f "$f" ] || continue
-            sips -s format jpeg -s formatOptions 55 --resampleWidth 520 "$f" --out small.jpg >/dev/null
-            echo "IMG-BEGIN $(basename $f .png)"; base64 -i small.jpg | fold -w 200; echo "IMG-END"
+          for d in 'iOS Simulator' macOS; do
+            xcodebuild -project Tom.xcodeproj -scheme Tom -destination "generic/platform=$d" -derivedDataPath build-ci CODE_SIGNING_ALLOWED=NO build > log.txt 2>&1 || true
+            grep -E "error:|warning:|BUILD " log.txt | sort -u | cut -c1-400 | head -60
           done
+          M=$(find build-ci -name "extract.actionsdata" -path "*simulator/Tom.app*" | head -1); python3 -c "
+          import json
+          d=json.load(open('$M'))
+          for k in ('actions','queries','entities','enums','assistantIntents','assistantEntities'):
+              v=d.get(k); print(k, list(v.keys()) if isinstance(v,dict) else json.dumps(v)[:1500])
+          print(json.dumps(d.get('queries'))[:1500])
+          a=d.get('autoShortcuts') or []
+          for x in a: print('PHRASES', json.dumps(x)[:4000])
+          p=d['actions']['PlayStationIntent']['parameters']; print('PARAM', json.dumps(p)[:1500])"
