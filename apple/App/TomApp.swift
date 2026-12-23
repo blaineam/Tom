@@ -33,6 +33,7 @@ struct TomApp: App {
                 .tint(Theme.accent)
                 .task {
                     TomShortcuts.updateAppShortcutParameters()   // refreshes the phrases Siri holds after an update
+                    SiriTeaching.stationsAvailable(model.stations)
                     #if canImport(MillerSuite)
                     TomSuite.shared.start(plus: model.plus)
                     #endif

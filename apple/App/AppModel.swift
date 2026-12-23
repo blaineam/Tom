@@ -177,7 +177,7 @@ final class AppModel {
         do { play(song: try Tom.song(tag: t.isEmpty ? Tom.randomTag() : t, length: length, style: style)) } catch { message = error.localizedDescription }
     }
 
-    func tune(_ s: StationInfo) { source = .radio; configureTransport(); radio.tune(to: s); Haptics.thud() }
+    func tune(_ s: StationInfo) { source = .radio; configureTransport(); radio.tune(to: s); Haptics.thud(); if stations.contains(s) { SiriTeaching.played(s) } }
 
     /// Siri and Shortcuts: tune in and wait until the station is really playing.
     func start(station s: StationInfo) async throws {
