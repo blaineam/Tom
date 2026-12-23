@@ -185,11 +185,12 @@ final class AppModel {
         try await radio.tuneAndWait(to: s)
     }
 
-    func station(spoken text: String) -> StationInfo? {
+    /// The station somebody named, or every station when they named none.
+    func stations(spoken text: String) -> [StationInfo] {
         switch SpokenStation.match(text, ids: stations.map(\.id)) {
-        case .station(let id): stations.first { $0.id == id }
-        case .anything: anyStation
-        case .unknown: nil
+        case .station(let id): stations.filter { $0.id == id }
+        case .anything: stationsToOffer
+        case .unknown: []
         }
     }
     /// A shared station link, if that's what it is.
@@ -197,8 +198,8 @@ final class AppModel {
         guard case .radio(let id)? = try? Tom.decode(link.absoluteString) else { return nil }
         return stations.first { $0.id == (id ?? "mix") }
     }
-    /// What "play Tom radio" means: the Mix.
-    var anyStation: StationInfo? { stations.first { $0.id == "mix" } ?? stations.first }
+    /// For "play Tom", with no station named: the one played last, then the others.
+    var stationsToOffer: [StationInfo] { SpokenStation.offer(stations, lastPlayed: radio.history.first?.station) }
 
     /// The Tom Plus screen, with the current plan at the top. Reachable from every tab and, on the Mac, the app menu.
     func showPlan() { paywall = PaywallRequest(feature: nil) }

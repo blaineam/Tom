@@ -1,5 +1,9 @@
 import AppIntents
+import OSLog
 import TomKit
+
+/// What Siri handed over, station names only, so a wrong station can be traced on the device (Console, category "Siri").
+let siriLog = Logger(subsystem: "com.blainemiller.Tom", category: "Siri")
 
 /// The stations as a list Siri and Shortcuts can offer. The synonyms are what speech recognition hears for them ("synth wave").
 enum StationOption: String, AppEnum {
@@ -29,13 +33,18 @@ struct PlayStationIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Play a Tom station"
     static let description = IntentDescription("Starts a never-ending run of new songs in the style you pick.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed   // works from the lock screen
-    @Parameter(title: "Station", default: .mix) var station: StationOption
+    /// No default on purpose. With one, a request whose station got lost on the way in ("play synthwave radio on Tom" heard as
+    /// "play Tom radio") quietly played the Mix. Now Siri asks for the station instead.
+    @Parameter(title: "Station", requestValueDialog: "Which station?") var station: StationOption
+
+    static var parameterSummary: some ParameterSummary { Summary("Play \(\.$station) radio") }
 
     /// Returns only once the station is playing. Returning sooner let the system put Tom back to sleep while the first song
     /// was still being written, so nothing played unless the app was already open.
     @MainActor func perform() async throws -> some IntentResult {
         let m = AppModel.shared
         guard let st = m.stations.first(where: { $0.id == station.rawValue }) else { throw TomError.engine("That station isn't available.") }
+        siriLog.notice("shortcut phrase asked for \(st.id, privacy: .public)")
         try await m.start(station: st)
         return .result()
     }
@@ -62,13 +71,10 @@ struct MakeSongIntent: AppIntent {
 }
 
 struct TomShortcuts: AppShortcutsProvider {
-    /// Siri matches these nearly word for word, so every ordinary way to ask is written out.
+    /// Every ordinary way to ask is written out, and every one names a station. Siri also accepts phrases that are merely close to
+    /// these, so a phrase without a station ("Play Tom radio") would win over the one with it and lose what was asked for.
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: PlayStationIntent(), phrases: [
-            "Play \(.applicationName) radio",
-            "Play \(.applicationName)",
-            "Start \(.applicationName) radio",
-            "Start \(.applicationName)",
             "Play \(\.$station) radio on \(.applicationName)",
             "Play \(\.$station) on \(.applicationName)",
             "Play \(\.$station) radio in \(.applicationName)",
