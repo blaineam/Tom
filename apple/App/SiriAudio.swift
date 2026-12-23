@@ -1,5 +1,6 @@
 #if canImport(MediaIntents)
 import AppIntents
+import CoreSpotlight
 import Foundation
 import MediaIntents
 import TomKit
@@ -18,7 +19,7 @@ struct TomStationEntity {
     var title: String
     var curatedForMe: Bool?
 
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)") }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)", subtitle: "Tom Radio") }
 
     init(_ s: StationInfo) {
         id = s.id
@@ -26,6 +27,10 @@ struct TomStationEntity {
         curatedForMe = false
     }
 }
+
+/// In the system's own index too, so "Synthwave" leads to Tom before Siri has asked Tom anything.
+@available(iOS 27.0, macOS 27.0, *)
+extension TomStationEntity: IndexedEntity {}
 
 @available(iOS 27.0, macOS 27.0, *)
 struct TomStationQuery: EntityStringQuery {
@@ -103,6 +108,22 @@ struct PlayTomAudioIntent: AudioPlaybackIntent {
         siriLog.notice("audio request plays \(st.id, privacy: .public)")
         try await m.start(station: st)
         return .result()
+    }
+}
+
+/// Which audio app gets a "play" request is Siri's choice, made partly from what somebody plays where. Without this Siri knows
+/// nothing of the stations played inside Tom, and can hand "play synthwave radio on Tom" to Podcasts. All of it stays on the device.
+@available(iOS 27.0, macOS 27.0, *)
+enum SiriHints {
+    @MainActor static func played(_ s: StationInfo) {
+        let intent = PlayTomAudioIntent()
+        intent.audioEntity = .algorithmicRadioStation(TomStationEntity(s))
+        intent.playbackAttributes = []
+        Task { do { _ = try await intent.donate() } catch { siriLog.error("donation: \(error.localizedDescription, privacy: .public)") } }
+    }
+    @MainActor static func index(_ stations: [StationInfo]) {
+        let list = stations.map(TomStationEntity.init)
+        Task { do { try await CSSearchableIndex.default().indexAppEntities(list) } catch { siriLog.error("index: \(error.localizedDescription, privacy: .public)") } }
     }
 }
 #endif

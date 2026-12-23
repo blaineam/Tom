@@ -91,3 +91,21 @@ struct TomShortcuts: AppShortcutsProvider {
         ], shortTitle: "Play a station", systemImageName: "dot.radiowaves.left.and.right")
     }
 }
+
+/// Tells the system what Tom has and what gets played in it, so Siri picks Tom for the next request.
+@MainActor enum SiriTeaching {
+    static func stationsAvailable(_ stations: [StationInfo]) {
+        #if canImport(MediaIntents)
+        if #available(iOS 27.0, macOS 27.0, *) { SiriHints.index(stations) }
+        #endif
+    }
+    static func played(_ s: StationInfo) {
+        #if canImport(MediaIntents)
+        if #available(iOS 27.0, macOS 27.0, *) { SiriHints.played(s); return }
+        #endif
+        let intent = PlayStationIntent()
+        guard let option = StationOption(rawValue: s.id) else { return }
+        intent.station = option
+        Task { do { _ = try await intent.donate() } catch { siriLog.error("donation: \(error.localizedDescription, privacy: .public)") } }
+    }
+}
