@@ -223,12 +223,13 @@ public final class Player {
         guard !remoteReady else { return }
         remoteReady = true
         let c = MPRemoteCommandCenter.shared()
-        c.playCommand.addTarget { [weak self] _ in Task { @MainActor in self?.play() }; return .success }
-        c.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.pause() }; return .success }
-        c.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.toggle() }; return .success }
-        c.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.onNext?() }; return .success }
-        c.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.onPrevious?() }; return .success }
-        c.changePlaybackPositionCommand.addTarget { [weak self] e in
+        // @Sendable keeps these off the main actor: MediaPlayer picks the thread, and each one hops to the main actor itself.
+        c.playCommand.addTarget { @Sendable [weak self] _ in Task { @MainActor in self?.play() }; return .success }
+        c.pauseCommand.addTarget { @Sendable [weak self] _ in Task { @MainActor in self?.pause() }; return .success }
+        c.togglePlayPauseCommand.addTarget { @Sendable [weak self] _ in Task { @MainActor in self?.toggle() }; return .success }
+        c.nextTrackCommand.addTarget { @Sendable [weak self] _ in Task { @MainActor in self?.onNext?() }; return .success }
+        c.previousTrackCommand.addTarget { @Sendable [weak self] _ in Task { @MainActor in self?.onPrevious?() }; return .success }
+        c.changePlaybackPositionCommand.addTarget { @Sendable [weak self] e in
             guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             let t = e.positionTime
             Task { @MainActor in self?.seek(to: t) }
