@@ -25,7 +25,7 @@ This is the recommendation in the brief, confirmed. The rest of this section is 
 The deciding facts are in the repo, not in taste:
 
 - The engine is already Rust with a stable C interface. A Rust app skips the bridge: `desktop/src/engine.rs` calls the same `tom_*` functions the Swift and Kotlin wrappers call (through `tom_core::ffi`), so the JSON contract is identical on every platform and one change to the core reaches all four apps.
-- Dependencies stay small and auditable: the logic library (everything except window, sound and media keys) has **4 crates in its tree** (itself, the core, `unicode-normalization` and its one helper). The full Windows build is **184 crates**, almost all of them egui, wgpu and the OS bindings. `core/` has 1 (itself).
+- Dependencies stay small and auditable: the logic library (everything except window, sound and media keys) has a handful of crates in its tree (itself, the core, `unicode-normalization` and ring, with their helpers). The full Windows build is **184 crates**, almost all of them egui, wgpu and the OS bindings (Tom Plus adds ring for the licence's signature, and rustls for the licensing service). `core/` has 1 (itself).
 - One person maintains 24+ apps. A single language, a single toolchain (`cargo`) and a single CI job per OS is the cheapest thing to keep alive.
 
 ### What it costs (read before agreeing)
@@ -48,7 +48,9 @@ desktop/
   src/store.rs       saved songs and state as JSON in %APPDATA%\Tom or $XDG_DATA_HOME/Tom
   src/links.rs       tom: links, share URLs, command-line arguments
   src/theme.rs       palette and the warm-hue remap
-  src/plus.rs        the seam for optional paid extras (section 5)
+  src/plus.rs        Tom Plus: the optional extras and who may use them (section 5)
+  src/licence/       the licence: bought on Stripe's page, checked offline
+  src/mixer.rs       the live mixer's faders and sum
   src/scene.rs       fixed silent screens for screenshot runs
   src/sounds.rs      sound picker table (checked against the Apple generated copy)
   src/ui/*           egui screens: Melody, Composer, Radio, Songs, mini player, Share and export window, keyboard
@@ -88,17 +90,18 @@ Differences from Apple on purpose: egui draws its own widgets; closing the windo
 
 ## 4. Packaging (CI builds all of it; nothing is published)
 
-`.github/workflows/desktop.yml`, actions pinned to full SHAs, `contents: read` only.
+`.github/workflows/desktop.yml`, actions pinned to full SHAs, `contents: read` only (the draft-release job alone may write).
 
 - **Windows** (`windows-latest`): release build, then `packaging/windows/package.ps1` makes `Tom-windows-x64.zip` (the direct download: `tom.exe`, LICENSE, README), the **MSIX layout** (`AppxManifest.xml`, `tom.exe`, `Assets/`, with the `tom:` protocol and `runFullTrust`), and, since the runner has the SDK, an **unsigned** `Tom-ci-unsigned.msix` that proves the layout packs. Its identity and publisher are throw-away values: for the Store, rerun the script with the identity name and publisher Partner Center shows for the reserved name "Tom Music Machine", and let the Store sign it. Nothing about the account is stored in the repo.
 - **Linux** (`ubuntu-latest` builds and tests; `ubuntu-22.04` builds the **AppImage**, because an AppImage needs a glibc at least as old as its users'): `packaging/linux/build-appimage.sh` assembles the AppDir (binary, `.desktop` file with the `tom:` handler, AppStream metadata, icons), checks `ldd` for missing libraries, and packs with a pinned, checksum-verified `appimagetool`. The `.desktop` file and metadata are validated with `desktop-file-validate` and `appstreamcli`. Sound (ALSA, which PipeWire and PulseAudio both serve) and graphics (Vulkan or OpenGL) come from the system. A Flatpak is the natural second format later (it would solve both and add sandboxing); not built in v1.
-- **Smoke jobs** open each of the four QA scenes (`tom --silent --scene melody|composer|radio|songs`) on a runner, silent, and upload a screenshot of each. They are best effort (`continue-on-error`) because a runner has no sound card and a software GPU; they exist so a person can look.
+- **Smoke jobs** open each of the four QA scenes (`tom --silent --scene melody|composer|radio|songs`) on a runner, silent, and upload a screenshot of each. The runner has no sound card and a software GPU, but every scene has opened there in every run so far, so a scene that does not open now fails the run.
+- **Draft release:** a `desktop-v*` tag that matches `Cargo.toml` makes a draft GitHub prerelease with the Windows zip, the AppImage and `SHA256SUMS.txt`. Nothing is public until someone publishes it.
 
-## 5. Free tier and the paid-extras seam
+## 5. Free tier and Tom Plus
 
-Version 1 ships the free feature set, like Android: melody machine, Composer with Auto, all styles and sounds, Radio, share links in and out, saved songs, single-mix WAV and MIDI export, background play and media keys. Direct Windows and Linux builds have **no store billing**.
+The free feature set is the same as on Android and Apple: melody machine, Composer with Auto, all styles and sounds, Radio, share links in and out, saved songs, single-mix WAV and MIDI export, background play and media keys.
 
-The optional extras (exact-length and seamless-loop export, studio-quality WAV, stems, live mixer) stay locked and are **not built in the app yet** (the core already has the render calls; Apple wires them). `src/plus.rs` is the marked seam: an `Entitlement` trait with one implementation, `Free`, and `Plus::require(extra)`, which returns the locked note. Later a build can add either the Microsoft Store's own purchase (Store build only; the Store supplies the price) or the shared licensing worker (Stripe checkout and claim) for direct downloads, by implementing that one trait. Tests assert: direct builds are locked, an unlocking entitlement unlocks everything, and every locked note says the extra is optional and contains no digit or currency sign. The Share and export window already shows the optional-extras line.
+The five optional extras (exact length, seamless loops, stems, live mixer, 24-bit WAV) are built and sit behind **Tom Plus**, which is off until the release switch in `plus/release.json` is on: [PLUS.md](PLUS.md). `src/plus.rs` holds the list, the copy and the `Entitlement` seam; `src/licence/` the licence and the licensing service; `src/mixer.rs` the mixer's faders and sum; `src/ui/plus.rs` the screen. The exports call the core's own render functions, and `tests/plus.rs` compares every file with what the core renders, byte for byte. Two choices differ from Apple on purpose: a file is saved where the person says, before it is rendered (Apple prepares it, then shares it), and while the mixer plays, Save, Share and Export are about the song itself, not the mix.
 
 ## 6. Verification: what was checked where
 
@@ -106,7 +109,7 @@ Checked on the Mac (compile and headless only; no window, GUI or sound was run, 
 
 **Not checked anywhere yet** (needs the CI runners or the Hank guest): that the window opens on Windows and Linux; how it looks (layout at real DPI, text clipping, the timeline and piano roll drawing); real sound and the callback under load; the device-lost reopen; media keys and the system flyout; the `tom:` protocol; the save dialog; the MSIX pack step; the AppImage running on a clean machine; screen-reader behaviour; wgpu on a machine with no GPU. The Windows-specific code (window handle, souvlaki Windows backend, WASAPI) was not even cross-compiled on the Mac (the Rust toolchain here has no Windows target installed), so the first CI run is also its first compile.
 
-Remaining, in the order I would do it: first green CI run and a look at the four screenshots per OS; a Hank guest pass for sound and media keys; an accessibility pass; single-instance and `tom:` hand-off to the running window; a system tray (so closing the window can keep Radio playing); a Flatpak; the Microsoft Store listing (separate, owner-driven: nothing is submitted from this repo); and, only if wanted, the paid extras through the seam above.
+Remaining, in the order I would do it: first green CI run and a look at the four screenshots per OS; a Hank guest pass for sound and media keys; an accessibility pass; single-instance and `tom:` hand-off to the running window; a system tray (so closing the window can keep Radio playing); a Flatpak; the Microsoft Store listing (separate, owner-driven: nothing is submitted from this repo); and turning Tom Plus on ([PLUS.md](PLUS.md)).
 
 ## 7. Notes for the other native apps
 

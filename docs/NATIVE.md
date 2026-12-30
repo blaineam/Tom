@@ -103,7 +103,7 @@ cd android
 export PATH=$HOME/.cargo/bin:$PATH JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 scripts/build-host.sh                  # once: the JNI shim for this Mac, so unit tests run the real engine on the JVM
 nice ./gradlew assembleDebug           # runs scripts/build-core.sh first (cargo ndk -> libtom_core.a for arm64-v8a and x86_64)
-nice ./gradlew testDebugUnitTest       # 80 tests; EngineTest skips itself if host-out/libtom_jni.dylib is missing
+nice ./gradlew testDebugUnitTest       # 80 tests; EngineTest skips itself if host-out/libtom_jni.dylib (.so on Linux) is missing
 ```
 
 One Gradle at a time. Homebrew's Rust has no Android targets, so `~/.cargo/bin` goes first on `PATH`. Versions match the other Android apps here (AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, Media3 1.5.1), minSdk 26.
@@ -143,7 +143,7 @@ Everything visual and everything that needs real audio hardware or a system serv
 
 ### Not built yet
 
-The paid layer (section 3). When it comes, a locked feature must say it is optional, there is no Play Billing (direct Android builds use the licensing worker), and no price is written in the repo.
+Turning Tom Plus on in the direct edition ([PLUS.md](PLUS.md)). It is built (`src/direct`) and off; the Google Play edition (`src/play`) has none of it, no Play Billing, and never mentions it.
 
 ## 6. Windows and Linux (`desktop/`)
 

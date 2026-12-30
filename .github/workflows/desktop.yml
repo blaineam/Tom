@@ -1,12 +1,15 @@
 name: desktop
 # Tom for Windows and Linux (desktop/): build and test on both, then package.
-# Nothing here publishes: artifacts stay on the run. Store and download-page steps are manual, by the owner.
+# Nothing here publishes: artifacts stay on the run. A `desktop-v*` tag also gets a DRAFT GitHub prerelease with the files
+# and their checksums; publishing it, the Store and the download page are the owner's steps.
 on:
   workflow_dispatch:
   push:
-    paths: ['desktop/**', 'core/**', 'docs/DESKTOP.md', '.github/workflows/desktop.yml']
+    branches: ['**']
+    tags: ['desktop-v*']   # path filters are not used for tag pushes
+    paths: ['desktop/**', 'core/**', 'plus/**', 'docs/DESKTOP.md', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['desktop/**', 'core/**', 'docs/DESKTOP.md', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'core/**', 'plus/**', 'docs/DESKTOP.md', '.github/workflows/desktop.yml']
 permissions:
   contents: read
 env:
@@ -92,13 +95,12 @@ jobs:
           path: dist/Tom-x86_64.AppImage
           if-no-files-found: error
 
-  # Looks at the real window on a runner: a software GPU, no sound card, silent. Best effort and never blocks a merge;
-  # the screenshots are for people to look at. (The owner's rule: no UI runs on the host Mac, only here or in the Hank guest.)
+  # Looks at the real window on a runner: a software GPU, no sound card, silent. Each scene must open and stay open; the
+  # screenshots are for people to look at. (The owner's rule: no UI runs on the host Mac, only here or in the Hank guest.)
   smoke-linux:
     name: window smoke test with screenshots (Linux, xvfb)
     needs: test
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -132,7 +134,6 @@ jobs:
     name: window smoke test with screenshots (Windows)
     needs: test
     runs-on: windows-latest
-    continue-on-error: true
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -161,3 +162,39 @@ jobs:
           name: tom-windows-screenshots
           path: shots
           if-no-files-found: warn
+
+  # A tag only: a draft for the owner to look at and publish. It needs everything above to have passed.
+  draft:
+    name: draft the GitHub release
+    needs: [test, appimage, smoke-linux, smoke-windows]
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: The tag is the app's version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/Cargo.toml | head -1)
+          [ "$GITHUB_REF_NAME" = "desktop-v$version" ] || { echo "::error::$GITHUB_REF_NAME, but desktop/Cargo.toml says $version"; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tom-windows-x64
+          path: windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tom-linux-x64-appimage
+          path: linux
+      # The unsigned MSIX is for the Store only (it can't be installed as it is), so it stays on the run.
+      - name: Files and checksums
+        run: |
+          mkdir dist
+          cp windows/Tom-windows-x64.zip linux/Tom-x86_64.AppImage dist/
+          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Draft it (nothing is public until someone publishes it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "::error::there is already a release for $GITHUB_REF_NAME"; exit 1; fi
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --prerelease --latest=false --verify-tag \
+            --title "Tom for Windows and Linux ${GITHUB_REF_NAME#desktop-v}" --notes-file desktop/RELEASE_NOTES.md

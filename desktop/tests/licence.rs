@@ -126,9 +126,11 @@ fn a_pasted_key_is_checked_offline_and_survives_a_restart() {
         assert_ne!(r.m.restore(bad), Outcome::Active, "{bad}");
         assert!(!r.m.is_unlocked());
     }
-    let mut forged = licence("lic_1", APP, "plus", 0);
-    forged.pop();
-    forged.push(if forged.ends_with('A') { 'Q' } else { 'A' });
+    // One letter of the signature changed.
+    let mut forged = licence("lic_1", APP, "plus", 0).into_bytes();
+    let i = forged.len() - 40;
+    forged[i] = if forged[i] == b'A' { b'B' } else { b'A' };
+    let forged = String::from_utf8(forged).unwrap();
     assert_eq!(r.m.restore(&forged), Outcome::Invalid);
     let good = licence("lic_1", APP, "plus", 0);
     let before = r.script.paths().len();
