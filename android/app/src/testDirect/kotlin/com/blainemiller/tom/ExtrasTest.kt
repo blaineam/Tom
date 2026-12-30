@@ -130,7 +130,8 @@ class ExtrasTest {
         m.change { it.withBpm(91) }; advanceUntilIdle()
         assertNull("the stems are stale", x.mix); assertEquals(2, engine.closed); assertTrue(m.player.state.value.song === m.composed)
         x.openMixer(); m.clearComposer(); advanceUntilIdle()
-        assertNull(x.mix); assertEquals(3, engine.closed)
+        assertNull(x.mix); assertFalse(x.openingMixer)
+        assertEquals("every mixer that was opened is closed", engine.asked.count { it.startsWith("mixer:") }, engine.closed)
     }
 
     @Test fun soloWinsOverMuteAndLevelsAreBounded() {
