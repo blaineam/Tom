@@ -10,6 +10,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
 import com.blainemiller.tom.MainActivity
 import com.blainemiller.tom.R
 import com.blainemiller.tom.TomApp
@@ -94,7 +95,7 @@ class TomService : MediaLibraryService() {
                 mediaId.startsWith(TomSessionPlayer.SAVED) -> model.library.songs.value.firstOrNull { it.link == mediaId.removePrefix(TomSessionPlayer.SAVED) }?.let { saved(it.link, it.title) }
                 else -> null
             }
-            return Futures.immediateFuture(if (item != null) LibraryResult.ofItem(item, null) else LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+            return Futures.immediateFuture(if (item != null) LibraryResult.ofItem(item, null) else LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
         }
 
         // Items from browsing carry only an id (no URI): accept them as they are, the player resolves the id itself.

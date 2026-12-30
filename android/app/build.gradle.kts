@@ -82,7 +82,11 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
 
-    lint { warningsAsErrors = false; abortOnError = true }
+    lint {
+        warningsAsErrors = false; abortOnError = true
+        // "Play … on Tom" by voice in Android Auto isn't built yet; stations and saved songs are browsed there.
+        disable += "MissingIntentFilterForMediaSearch"
+    }
 
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 

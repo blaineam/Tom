@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)   // TomService is a media library service
     override fun onStart() {
         super.onStart()
         // A controller keeps the media service bound while the screen is open; the service itself outlives the screen while music plays.
