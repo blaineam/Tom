@@ -1,0 +1,4 @@
+{
+  "_comment": "The one release switch for Tom Plus outside Apple's store: Windows, Linux and the direct Android build all read this file when they are built. While onSale is false those builds show nothing about Tom Plus, unlock nothing and never call the licensing service. Turn it on only after the `tom` product and its plans exist in the service's live catalogue. The Google Play edition never reads it.",
+  "onSale": false
+}

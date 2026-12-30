@@ -215,10 +215,31 @@ pub fn catalog() -> Catalog {
 pub fn render(song: &Song) -> Result<Rendered> {
     let mut err: *mut c_char = std::ptr::null_mut();
     let a = ffi::tom_render(c(&song.json).as_ptr(), &mut err);
+    finish(a, err, song)
+}
+
+/// Tom Plus export: the song fitted to exactly `seconds` (the engine solves the tempo and pads or trims to the sample).
+pub fn render_exact(song: &Song, seconds: f64) -> Result<Rendered> {
+    let mut err: *mut c_char = std::ptr::null_mut();
+    let a = ffi::tom_render_exact(c(&song.json).as_ptr(), seconds, &mut err);
+    finish(a, err, song)
+}
+/// Tom Plus export: one pass of the song that repeats without a seam.
+pub fn render_loop(song: &Song) -> Result<Rendered> {
+    let mut err: *mut c_char = std::ptr::null_mut();
+    let a = ffi::tom_render_loop(c(&song.json).as_ptr(), &mut err);
+    finish(a, err, song)
+}
+fn finish(a: *mut ffi::TomAudio, err: *mut c_char, song: &Song) -> Result<Rendered> {
     if a.is_null() { return fail(if err.is_null() { "The song could not be rendered.".to_string() } else { take(err) }); }
     let out = collect(a, song);
     ffi::tom_audio_free(a);
     out
+}
+
+impl Rendered {
+    /// Tom Plus export: the same audio as a 24-bit WAV, written by the engine.
+    pub fn wav24(&self) -> Vec<u8> { tom_core::export::encode_wav24(&self.left, &self.right, SAMPLE_RATE) }
 }
 
 fn collect(a: *mut ffi::TomAudio, song: &Song) -> Result<Rendered> {

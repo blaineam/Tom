@@ -144,6 +144,27 @@ pub fn song(b: &Blueprint) -> Result<Song> {
 }
 pub fn render(b: &Blueprint) -> Result<engine::Rendered> { engine::render(&song(b)?) }
 
+/// The four stems: name, the layers it keeps, and whether it carries the drums. The same split as Apple's `Tom.stems`.
+pub const STEMS: [(&str, &[&str], bool); 4] = [
+    ("Drums", &["crash", "riser"], true), ("Bass", &["bass"], false),
+    ("Harmony", &["pad", "arp"], false), ("Melody", &["lead", "counter", "bells", "octaves"], false),
+];
+/// The blueprint of one stem: the whole song with every other layer switched off.
+pub fn stem(b: &Blueprint, keep: &[&str], drums: bool) -> Blueprint {
+    let mut s = b.clone();
+    s.set_blocks(b.blocks().into_iter().map(|mut blk| {
+        for (k, _) in LAYERS { let on = keep.contains(&k) && blk.layer(k); blk.set_layer(k, on); }
+        if !drums { blk.set_layer_text("drums", "none"); }
+        blk
+    }).collect());
+    s
+}
+/// Tom Plus export: drums, bass, harmony and melody, all exactly the same length so they line up in any editor. The
+/// ending chord is in every stem to keep them aligned.
+pub fn stems(b: &Blueprint) -> Result<Vec<(&'static str, engine::Rendered)>> {
+    STEMS.iter().map(|(name, keep, drums)| Ok((*name, render(&stem(b, keep, *drums))?))).collect()
+}
+
 pub fn make_block(kind: &str) -> Result<J> { take_json(ffi::tom_make_block(c(kind).as_ptr()))?.get("block").cloned().ok_or_else(|| EngineError("No block.".into())) }
 
 /// "Surprise me" for one block.

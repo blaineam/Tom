@@ -6,11 +6,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tom_desktop::model::{Model, Tab};
+use tom_desktop::plus::{Entitlement, Extra, Free, Plus, FREE_STAYS_FREE, SUPPORT_NOTE};
 use tom_desktop::scene;
 use tom_desktop::ui::{self, Dialogs, Shell};
 
 struct NoDialogs;
-impl Dialogs for NoDialogs { fn save_file(&self, _: &str, _: &str, _: &Path) -> Option<PathBuf> { None } }
+impl Dialogs for NoDialogs { fn save_file(&self, _: &str, _: &str, _: &Path) -> Option<PathBuf> { None } fn pick_folder(&self, _: &Path) -> Option<PathBuf> { None } }
 
 fn shell(name: &str) -> Shell {
     let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
@@ -158,6 +159,91 @@ fn nothing_is_laid_out_past_the_right_edge() {
                 out.drop_without_applying_deltas();
             }
             assert!(worst <= w + 0.5, "{tab:?} at {w}x{h}: content reaches x={worst}, past the {w} wide window");
+        }
+    }
+}
+
+struct Yes;
+impl Entitlement for Yes { fn is_unlocked(&self) -> bool { true } }
+
+/// Every word on screen after a few frames, and how far right anything reaches.
+fn read(ctx: &egui::Context, sh: &mut Shell, w: f32, h: f32) -> (String, f32) {
+    fn texts(s: &egui::Shape, out: &mut String) {
+        match s { egui::Shape::Text(t) => { out.push_str(&t.galley.job.text); out.push('\n'); } egui::Shape::Vec(v) => for x in v { texts(x, out) }, _ => {} }
+    }
+    let (mut all, mut right) = (String::new(), 0.0f32);
+    for _ in 0..12 {
+        (all, right) = (String::new(), 0.0);
+        let out = ctx.run_ui(RawInput { screen_rect: Some(Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(w, h))), ..Default::default() }, |ui| ui::draw(ui, sh));
+        for s in &out.shapes { texts(&s.shape, &mut all); if !matches!(s.shape, egui::Shape::Noop) { right = right.max(s.shape.visual_bounding_rect().right()); } }
+        out.drop_without_applying_deltas();
+    }
+    (all, right)
+}
+
+/// The composer with a song, and the export window open on it.
+fn plus_shell(name: &str, plus: Plus) -> Shell {
+    let mut sh = shell(name);
+    sh.model.plus = plus;
+    let s = tom_desktop::engine::song_from_tag("golden-hour", "loop", Some("pop"), None, 0.0, 3).unwrap();
+    sh.model.edit_song(&s);
+    settle(&mut sh);
+    sh.model.exporting = sh.model.composed.clone();
+    sh
+}
+
+#[test]
+fn with_the_release_switch_off_no_screen_mentions_anything_paid() {
+    let ctx = ctx();
+    let mut sh = plus_shell("ui-plus-off", Plus::new(false, Box::new(Yes)));
+    sh.model.plus_open = true; // even if something asked for it
+    for tab in [Tab::Melody, Tab::Composer, Tab::Radio, Tab::Songs] {
+        sh.model.tab = tab;
+        let (t, _) = read(&ctx, &mut sh, 1600.0, 1000.0);
+        assert!(t.contains("Save WAV"), "the free exports are there");
+        for word in ["Plus", "optional", "Mixer", "mixer", "Stems", "24-bit", "locked)", "licence", "Buy", "not in this build", "isn't available"] { assert!(!t.contains(word), "{tab:?} shows \"{word}\""); }
+    }
+}
+
+#[test]
+fn the_plus_screen_lists_the_five_extras_what_stays_free_and_the_note() {
+    let ctx = ctx();
+    let mut sh = plus_shell("ui-plus-on", Plus::new(true, Box::new(Free)));
+    sh.model.tab = Tab::Composer;
+    let (t, _) = read(&ctx, &mut sh, 1600.0, 1400.0);
+    for word in ["Tom Plus", "(optional extra)", "Stems…  (locked)", "24-bit WAV…  (locked)", "Seamless loop…  (locked)", "Make it 1:00…  (locked)"] { assert!(t.contains(word), "missing {word}"); }
+    sh.model.exporting = None;
+    sh.model.show_plus(Some(Extra::Stems));
+    let (t, _) = read(&ctx, &mut sh, 1600.0, 2400.0);
+    for e in Extra::ALL { assert!(t.contains(e.name()) && t.contains(e.detail()), "{e:?}"); }
+    assert!(t.contains(FREE_STAYS_FREE) && t.contains(SUPPORT_NOTE));
+    sh.model.plus = Plus::new(true, Box::new(Yes));
+    sh.model.plus_open = false;
+    sh.model.open_mixer();
+    settle(&mut sh);
+    sh.model.exporting = sh.model.composed.clone();
+    let (t, _) = read(&ctx, &mut sh, 1600.0, 2400.0);
+    for word in ["Drums", "Bass", "Harmony", "Melody", "100%", "Close the mixer", "Stems…"] { assert!(t.contains(word), "missing {word}"); }
+    assert!(!t.contains("(locked)"));
+}
+
+#[test]
+fn the_plus_screens_fit_every_window() {
+    let ctx = ctx();
+    let mut sh = plus_shell("ui-plus-fit", Plus::new(true, Box::new(Yes)));
+    // A short song: a long one's timeline scrolls sideways on purpose.
+    let ids: Vec<String> = sh.model.blueprint.as_ref().unwrap().blocks().iter().skip(1).map(|b| b.id().to_string()).collect();
+    sh.model.change(|b| for id in &ids { b.remove(id) });
+    settle(&mut sh);
+    sh.model.open_mixer();
+    settle(&mut sh);
+    for (w, h) in [(1280.0, 900.0), (1100.0, 780.0), (760.0, 540.0)] {
+        for screen in ["mixer", "export", "plus"] {
+            sh.model.tab = if screen == "mixer" { Tab::Composer } else { Tab::Melody };
+            sh.model.exporting = if screen == "export" { sh.model.melody.clone() } else { None };
+            sh.model.plus_open = screen == "plus";
+            let (_, right) = read(&ctx, &mut sh, w, h);
+            assert!(right <= w + 0.5, "{screen} at {w}x{h}: content reaches {right}");
         }
     }
 }

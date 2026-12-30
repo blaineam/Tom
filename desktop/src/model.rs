@@ -7,7 +7,8 @@
 use crate::blueprint::{self, Blueprint, Block};
 use crate::engine::{self, Catalog, EngineError, Recipe, Rendered, Shared, Song, StationInfo, StyleInfo};
 use crate::links;
-use crate::plus::Plus;
+use crate::mixer::{self, StemMix};
+use crate::plus::{Extra, Plus};
 use crate::radio::Radio;
 use crate::store::{self, Library};
 use crate::theme::{self, Rgb};
@@ -35,7 +36,13 @@ enum Msg {
     Replay { epoch: u64, result: Result<Rendered, EngineError> },
     Compose { gen: u64, autoplay: bool, result: Result<(Rendered, Vec<f64>), EngineError> },
     Block { gen: u64, result: Result<Rendered, EngineError> },
+    Extra { gen: u64, extra: Extra, result: Result<Vec<PathBuf>, String> },
+    Stems { gen: u64, result: Result<Vec<(&'static str, Rendered)>, EngineError> },
+    Mixed { gen: u64, audio: Option<(Vec<f32>, Vec<f32>)> },
 }
+
+/// The open live mixer: the four stems and where their faders are.
+pub struct Mixer { pub stems: Arc<Vec<(&'static str, Rendered)>>, pub mix: StemMix }
 
 pub struct Model {
     pub dir: PathBuf,
@@ -71,6 +78,13 @@ pub struct Model {
     pub composer_error: Option<String>,
     pub composing: bool,
     playing_solo: bool,
+    /// The live mixer (Tom Plus), while it is open.
+    pub mixer: Option<Mixer>,
+    pub mixer_busy: bool,
+    mixer_gen: u64,
+    /// A mix is being summed on a worker, and whether a fader moved since it started.
+    mixing: bool,
+    mix_again: bool,
 
     // Radio
     pub radio_now: Option<Arc<Rendered>>,
@@ -85,6 +99,14 @@ pub struct Model {
     /// The song the Export window is about.
     pub exporting: Option<Arc<Rendered>>,
     pub export_status: Option<String>,
+    /// The Tom Plus export being prepared, if any.
+    pub extra_busy: Option<Extra>,
+    extra_gen: u64,
+    /// The length picked for "Fit to an exact length", in minutes and seconds.
+    pub exact: (i64, i64),
+    /// The Tom Plus screen, and the extra that opened it.
+    pub plus_open: bool,
+    pub plus_highlight: Option<Extra>,
 
     pub melody_debounce: Duration,
     pub compose_debounce: Duration,
@@ -129,8 +151,9 @@ impl Model {
             tab: Tab::Melody, source: Tab::Melody, subtitle: String::new(), message: None,
             recipe, melody: None, melody_error: None, melody_busy: false, opened: None, building: false,
             blueprint, composed: None, starts: vec![], selected_block: None, composer_error: None, composing: false, playing_solo: false,
+            mixer: None, mixer_busy: false, mixer_gen: 0, mixing: false, mix_again: false,
             radio_now: None, radio_error: None, radio_preparing: false, upcoming: HashMap::new(), requested: vec![], radio_epoch: 0, seen_advanced: 0, seen_finished: 0,
-            exporting: None, export_status: None,
+            exporting: None, export_status: None, extra_busy: None, extra_gen: 0, exact: (1, 0), plus_open: false, plus_highlight: None,
             melody_debounce: Duration::from_millis(140), compose_debounce: Duration::from_millis(250), melody_deadline: None, compose_deadline: None,
             melody_gen: AtomicU64::new(0), compose_gen: AtomicU64::new(0), open_gen: AtomicU64::new(0), block_gen: AtomicU64::new(0),
             pending: 0, tx, rx, repaint,
@@ -213,11 +236,12 @@ impl Model {
                     Ok((r, starts)) => {
                         let r = Arc::new(r);
                         self.composer_error = None;
+                        self.drop_mixer(); // the song changed, so the stems are stale
                         self.composed = Some(r.clone());
                         self.starts = starts;
                         self.save_state();
                         if autoplay { self.play_on(Tab::Composer, r, "Composer"); }
-                        else if self.source == Tab::Composer && self.transport.current().is_some() && !self.playing_solo { self.transport.replace(r); }
+                        else if self.source == Tab::Composer && self.transport.current().is_some() && !self.playing_solo { self.subtitle = "Composer".into(); self.transport.replace(r); }
                     }
                 }
             }
@@ -227,6 +251,33 @@ impl Model {
                     Err(e) => self.composer_error = Some(err(e)),
                     Ok(r) => { self.play_on(Tab::Composer, Arc::new(r), "Composer · one block"); self.playing_solo = true; }
                 }
+            }
+            Msg::Extra { gen, extra, result } => {
+                if gen != self.extra_gen { return; }
+                self.extra_busy = None;
+                self.export_status = Some(match result {
+                    Ok(files) if files.len() == 1 => format!("Saved {}", files[0].display()),
+                    Ok(files) => format!("Saved {} files in {}", files.len(), files.first().and_then(|f| f.parent()).unwrap_or(Path::new("")).display()),
+                    Err(e) => format!("{}: {e}", extra.name()),
+                });
+            }
+            Msg::Stems { gen, result } => {
+                if gen != self.mixer_gen { return; }
+                self.mixer_busy = false;
+                match result {
+                    Err(e) => self.composer_error = Some(err(e)),
+                    Ok(stems) => { let mix = StemMix::new(stems.len()); self.mixer = Some(Mixer { stems: Arc::new(stems), mix }); self.start_mix(); }
+                }
+            }
+            Msg::Mixed { gen, audio } => {
+                if gen != self.mixer_gen { return; }
+                self.mixing = false;
+                if let (Some(_), Some((left, right)), Some(c)) = (&self.mixer, audio, self.composed.clone()) {
+                    // The same song (its name, link and notes) with different audio, so saving, sharing and exporting stay about the song itself.
+                    let r = Arc::new(Rendered { left, right, ..(*c).clone() });
+                    if self.composer_on_air() { self.subtitle = "Composer · mixer".into(); self.transport.replace(r); } else { self.play_on(Tab::Composer, r, "Composer · mixer"); }
+                }
+                if std::mem::take(&mut self.mix_again) { self.start_mix(); }
             }
             Msg::Radio { epoch, index, prefetch, result } => {
                 if epoch != self.radio_epoch { return; }
@@ -525,7 +576,44 @@ impl Model {
             Err(e) => self.composer_error = Some(err(e)),
         }
     }
+    // ── the live mixer (Tom Plus) ───────────────────────────────────────────────────────────────────────────────────
+
+    /// The whole song (mixed or not) is what is on the transport, rather than another screen's song or a single block.
+    fn composer_on_air(&self) -> bool {
+        self.source == Tab::Composer && !self.playing_solo && self.transport.current().zip(self.composed.as_ref()).is_some_and(|(a, b)| a.song.link == b.song.link)
+    }
+    /// Render the stems once, then play the mix. Without Tom Plus this opens the Plus screen instead.
+    pub fn open_mixer(&mut self) {
+        if !self.allow(Extra::Mixer) || self.mixer_busy || self.mixer.is_some() || self.composed.is_none() { return; }
+        let Some(b) = self.blueprint.clone() else { return };
+        self.mixer_gen += 1;
+        let gen = self.mixer_gen;
+        self.mixer_busy = true;
+        self.spawn(move || Msg::Stems { gen, result: blueprint::stems(&b) });
+    }
+    /// Move a fader or press mute or solo; the mix follows while the song plays.
+    pub fn change_mix(&mut self, f: impl FnOnce(&mut StemMix)) {
+        let Some(m) = self.mixer.as_mut() else { return };
+        f(&mut m.mix);
+        self.start_mix();
+    }
+    fn start_mix(&mut self) {
+        if self.mixing { self.mix_again = true; return; }
+        let Some(m) = &self.mixer else { return };
+        let (gen, stems, gains) = (self.mixer_gen, m.stems.clone(), m.mix.gains());
+        self.mixing = true;
+        self.spawn(move || Msg::Mixed { gen, audio: mixer::mix(stems.iter().map(|s| &s.1), &gains) });
+    }
+    /// Back to the song as written, from the same spot.
+    pub fn close_mixer(&mut self) {
+        let was_on_air = self.mixer.is_some() && self.composer_on_air();
+        self.drop_mixer();
+        if let (true, Some(c)) = (was_on_air, self.composed.clone()) { self.subtitle = "Composer".into(); self.transport.replace(c); }
+    }
+    fn drop_mixer(&mut self) { self.mixer_gen += 1; self.mixer = None; self.mixer_busy = false; self.mixing = false; self.mix_again = false; }
+
     pub fn clear_composer(&mut self) {
+        self.drop_mixer();
         self.compose_deadline = None;
         self.compose_gen.fetch_add(1, Relaxed);
         self.blueprint = None; self.composed = None; self.starts.clear(); self.selected_block = None; self.composing = false; self.composer_error = None;
@@ -544,8 +632,52 @@ impl Model {
         self.export_status = Some(match &res { Ok(()) => format!("Saved {}", path.display()), Err(e) => e.clone() });
         res
     }
+
+    // ── Tom Plus ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /// Open the Tom Plus screen (only in a build that offers it).
+    pub fn show_plus(&mut self, about: Option<Extra>) { if self.plus.is_offered() { self.plus_open = true; self.plus_highlight = about; } }
+    /// May this extra run? If not, open the Plus screen on it.
+    fn allow(&mut self, extra: Extra) -> bool {
+        if self.plus.is_unlocked() { return true; }
+        self.show_plus(Some(extra));
+        false
+    }
+    /// The file name an extra's export gets, next to the free ones: "Quiet Owl (1m30s).wav".
+    pub fn extra_file_name(&self, r: &Rendered, what: &str) -> String { store::safe_file_name(&r.song.title, "wav").replacen(".wav", &format!(" {what}.wav"), 1) }
+    /// The end of that name for each single-file extra.
+    pub fn extra_label(&self, extra: Extra) -> String {
+        match extra { Extra::ExactLength => format!("({}m{:02}s)", self.exact.0, self.exact.1), Extra::Loop => "loop".into(), Extra::Wav24 => "24-bit".into(), Extra::Stems | Extra::Mixer => String::new() }
+    }
+    /// Prepare a Tom Plus export on a worker and write it: to the file `to`, or for stems into the folder `to`. Returns
+    /// false (and opens the Plus screen) without Tom Plus.
+    pub fn export_extra(&mut self, r: &Arc<Rendered>, extra: Extra, to: &Path) -> bool {
+        if extra == Extra::Mixer || self.extra_busy.is_some() || !self.allow(extra) { return false; }
+        self.extra_gen += 1;
+        let (gen, r, to, secs) = (self.extra_gen, r.clone(), to.to_path_buf(), (self.exact.0 * 60 + self.exact.1) as f64);
+        let names: Vec<String> = blueprint::STEMS.iter().map(|s| self.extra_file_name(&r, s.0)).collect();
+        self.extra_busy = Some(extra);
+        self.export_status = None;
+        self.spawn(move || Msg::Extra { gen, extra, result: write_extra(&r, extra, secs, &to, &names) });
+        true
+    }
+
     pub fn share_url(&self, r: &Rendered) -> String { links::share_url(&r.song.link) }
 
-    /// The song on the transport right now, for the mini player and the save and share buttons.
-    pub fn current(&self) -> Option<Arc<Rendered>> { self.transport.current() }
+    /// The song on the transport right now, for the save and share buttons (while the mixer plays: the song itself, not the mix).
+    pub fn current(&self) -> Option<Arc<Rendered>> { if self.mixer.is_some() && self.composer_on_air() { self.composed.clone() } else { self.transport.current() } }
+}
+
+fn write_extra(r: &Rendered, extra: Extra, secs: f64, to: &Path, stem_names: &[String]) -> Result<Vec<PathBuf>, String> {
+    let write = |p: PathBuf, bytes: &[u8]| std::fs::write(&p, bytes).map(|()| p).map_err(|e| format!("couldn't save the file: {e}"));
+    match extra {
+        Extra::ExactLength => write(to.into(), &engine::render_exact(&r.song, secs).map_err(err)?.wav).map(|p| vec![p]),
+        Extra::Loop => write(to.into(), &engine::render_loop(&r.song).map_err(err)?.wav).map(|p| vec![p]),
+        Extra::Wav24 => write(to.into(), &r.wav24()).map(|p| vec![p]),
+        Extra::Stems => {
+            let stems = Blueprint::from_song(&r.song).and_then(|b| blueprint::stems(&b)).map_err(err)?;
+            stems.iter().zip(stem_names).map(|((_, s), name)| write(to.join(name), &s.wav)).collect()
+        }
+        Extra::Mixer => Err("the mixer has no file.".into()),
+    }
 }

@@ -80,6 +80,15 @@ pub fn chip(ui: &mut Ui, text: &str, on: bool, dot: Option<Rgb>) -> bool {
     resp.clicked()
 }
 
+/// A small on/off chip whose face is one letter: `name` is what hovering and screen readers say.
+pub fn chip_named(ui: &mut Ui, face: &str, on: bool, name: &str) -> bool {
+    let b = egui::Button::new(RichText::new(face).strong().color(if on { c(theme::ON_ACCENT) } else { ink() })).fill(if on { accent() } else { c(theme::PANEL2) })
+        .stroke(Stroke::new(1.0, c(theme::EDGE))).corner_radius(CornerRadius::same(8)).min_size(Vec2::new(34.0, 30.0));
+    let r = ui.add(b);
+    r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
+    r.on_hover_text(name).clicked()
+}
+
 /// A set of single-choice chips that wraps onto more rows instead of hiding options. Returns the newly chosen value.
 pub fn chips<T: PartialEq + Clone>(ui: &mut Ui, options: &[(T, String)], selected: &T, dot: impl Fn(&T) -> Option<Rgb>) -> Option<T> {
     let mut picked = None;

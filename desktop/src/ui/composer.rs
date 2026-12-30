@@ -19,6 +19,7 @@ pub fn show(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
                 ui.add_space(8.0);
                 timeline(ui, m, &bp);
                 ui.add_space(8.0);
+                if m.plus.is_offered() { mixer_card(ui, m); ui.add_space(8.0); }
                 match m.selected_block.as_ref().and_then(|id| bp.blocks().into_iter().find(|b| b.id() == id)) {
                     Some(blk) => inspector(ui, m, &bp, blk),
                     None => { ui.vertical_centered(|ui| note(ui, "Click a block to change what it plays.")); }
@@ -73,13 +74,15 @@ fn header(ui: &mut Ui, m: &mut Model, bp: &Blueprint) {
         });
         let (opts, colors) = style_options(m, false);
         if let Some(v) = chips(ui, &opts, &bp.style().to_string(), |id| colors.iter().find(|(i, _)| i == id).map(|(_, c)| *c)) { m.change(|b| b.set_style(&v)); }
+        let narrow = ui.available_width() < 720.0; // the tempo gets its own row in a small window
         ui.horizontal(|ui| {
             let keys: Vec<(String, String)> = KEYS.iter().map(|k| (k.to_string(), format!("Key {k}"))).collect();
             if let Some(k) = field_menu(ui, "cmp-key", &format!("Key {}", bp.key()), &keys, bp.key()) { m.change(|b| b.set_key(&k)); }
             let modes: Vec<(String, String)> = MODES.iter().map(|k| (k.to_string(), cap(&k.replace('-', " ")))).collect();
             if let Some(k) = field_menu(ui, "cmp-mode", &cap(&bp.mode().replace('-', " ")), &modes, bp.mode()) { m.change(|b| b.set_mode(&k)); }
-            if let Some(v) = stepper(ui, bp.bpm(), 50..=200, "bpm") { m.change(|b| b.set_bpm(v)); }
+            if !narrow { tempo(ui, m, bp); }
         });
+        if narrow { ui.horizontal(|ui| tempo(ui, m, bp)); }
         ui.separator();
         ui.horizontal(|ui| {
             let playing = m.source == Tab::Composer && m.transport.is_playing();
@@ -94,6 +97,8 @@ fn header(ui: &mut Ui, m: &mut Model, bp: &Blueprint) {
         if let Some(e) = m.composer_error.clone() { error_line(ui, &e); }
     });
 }
+
+fn tempo(ui: &mut Ui, m: &mut Model, bp: &Blueprint) { if let Some(v) = stepper(ui, bp.bpm(), 50..=200, "bpm") { m.change(|b| b.set_bpm(v)); } }
 
 fn timeline(ui: &mut Ui, m: &mut Model, bp: &Blueprint) {
     card(ui, Some("Timeline"), |ui| {
@@ -123,6 +128,36 @@ fn timeline(ui: &mut Ui, m: &mut Model, bp: &Blueprint) {
         let sections = blocks.iter().filter(|b| b.kind() != "hit").count();
         note(ui, &format!("{sections} sections and an ending · {} bars", bp.total_bars()));
         if playing_here { ui.ctx().request_repaint_after(std::time::Duration::from_millis(33)); }
+    });
+}
+
+/// Tom Plus: a level, mute and solo for each of the four parts while the song plays.
+fn mixer_card(ui: &mut Ui, m: &mut Model) {
+    card(ui, Some("Mixer"), |ui| {
+        let Some(mx) = &m.mixer else {
+            note(ui, "Turn the drums, bass, harmony and melody up or down, mute them or solo them while the song plays.");
+            ui.horizontal(|ui| {
+                let text = if m.plus.is_unlocked() { "Open the mixer" } else { "Open the mixer (optional extra)" };
+                if soft_enabled(ui, text, m.composed.is_some() && !m.mixer_busy) { m.open_mixer(); }
+                if m.mixer_busy { ui.spinner(); }
+            });
+            return;
+        };
+        let names: Vec<&str> = mx.stems.iter().map(|s| s.0).collect();
+        let mut mix = mx.mix.clone();
+        for (name, ch) in names.iter().zip(mix.channels.iter_mut()) {
+            ui.horizontal(|ui| {
+                ui.add_sized([74.0, 30.0], egui::Label::new(RichText::new(*name).strong()).halign(egui::Align::LEFT));
+                ui.spacing_mut().slider_width = (ui.available_width() - 190.0).clamp(80.0, 520.0);
+                let r = ui.add(egui::Slider::new(&mut ch.level, 0.0..=1.2).show_value(false));
+                r.widget_info(|| egui::WidgetInfo::slider(true, ch.level as f64, format!("{name} level")));
+                ui.add_sized([44.0, 30.0], egui::Label::new(RichText::new(format!("{}%", (ch.level * 100.0).round() as i64)).monospace().color(c(theme::LCD_INK))));
+                if chip_named(ui, "M", ch.muted, &format!("Mute {name}")) { ch.muted = !ch.muted; }
+                if chip_named(ui, "S", ch.solo, &format!("Solo {name}")) { ch.solo = !ch.solo; }
+            });
+        }
+        if mix != mx.mix { m.change_mix(|x| *x = mix); }
+        if soft(ui, "Close the mixer") { m.close_mixer(); }
     });
 }
 

@@ -5,13 +5,14 @@
 pub mod composer;
 pub mod melody;
 pub mod piano;
+pub mod plus;
 pub mod radio;
 pub mod songs;
 pub mod widgets;
 
 use crate::links;
 use crate::model::{Model, Tab};
-use crate::plus;
+use crate::plus::Extra;
 use crate::theme;
 use egui::{Key, Modifiers, RichText, Ui};
 use std::path::{Path, PathBuf};
@@ -21,6 +22,8 @@ use widgets::*;
 pub trait Dialogs {
     /// Ask where to save a file; `None` when cancelled.
     fn save_file(&self, file_name: &str, extension: &str, dir: &Path) -> Option<PathBuf>;
+    /// Ask for a folder to put several files in; `None` when cancelled.
+    fn pick_folder(&self, dir: &Path) -> Option<PathBuf>;
 }
 
 /// Window-only state: text being typed, what is selected in a picker, rename in progress.
@@ -76,6 +79,7 @@ pub fn draw(ui: &mut Ui, sh: &mut Shell) {
         }
     });
     export_window(&ctx, sh);
+    plus::window(&ctx, sh);
     if sh.model.busy() || sh.model.transport.is_playing() { ctx.request_repaint_after(std::time::Duration::from_millis(50)); }
 }
 
@@ -99,6 +103,7 @@ fn rail(ui: &mut Ui, sh: &mut Shell) {
             ui.spacing_mut().slider_width = ui.available_width() - 8.0;
             if ui.add(egui::Slider::new(&mut v, 0.0..=1.0).show_value(false)).on_hover_text("Volume").changed() { sh.model.transport.set_volume(v); }
             ui.label(RichText::new("Volume").small().color(muted()));
+            if sh.model.plus.is_offered() { ui.add_space(6.0); if soft(ui, "Tom Plus") { sh.model.show_plus(None); } }
         });
     });
 }
@@ -152,13 +157,42 @@ fn export_window(ctx: &egui::Context, sh: &mut Shell) {
                 }
             }
         });
+        if sh.model.plus.is_offered() { ui.add_space(6.0); plus_exports(ui, sh, &r); }
+        if let Some(x) = sh.model.extra_busy { ui.horizontal(|ui| { ui.spinner(); note(ui, &format!("Preparing {}…", x.name().to_lowercase())); }); }
         if let Some(s) = sh.model.export_status.clone() { note(ui, &s); }
-        ui.add_space(4.0);
-        note(ui, &plus::extras_note());
         ui.add_space(4.0);
         if soft(ui, "Close") { close = true; }
     });
     if !open || close { sh.model.exporting = None; sh.model.export_status = None; }
+}
+
+/// The Tom Plus exports, under the free ones. Locked buttons open the Plus screen.
+fn plus_exports(ui: &mut Ui, sh: &mut Shell, r: &std::sync::Arc<crate::engine::Rendered>) {
+    let open = sh.model.plus.is_unlocked();
+    let idle = sh.model.extra_busy.is_none();
+    ui.separator();
+    ui.horizontal(|ui| { label(ui, "Tom Plus"); note(ui, "optional"); });
+    let wanted = |ui: &mut Ui, sh: &mut Shell, extra: Extra, text: &str| {
+        let text = if open { text.to_string() } else { format!("{text}  (locked)") };
+        ui.add_enabled_ui(idle, |ui| soft(ui, &text)).inner.then(|| if open { export_extra(sh, r, extra) } else { sh.model.show_plus(Some(extra)) });
+    };
+    ui.horizontal(|ui| {
+        let (min, sec) = sh.model.exact;
+        if let Some(v) = stepper(ui, min, 0..=30, "min") { sh.model.exact.0 = v; }
+        ui.push_id("exact-sec", |ui| if let Some(v) = stepper(ui, sec, 0..=55, "sec") { sh.model.exact.1 = if v > sec { (sec + 5).min(55) } else { (sec - 5).max(0) }; });
+    });
+    ui.horizontal_wrapped(|ui| {
+        let (min, sec) = sh.model.exact;
+        wanted(ui, sh, Extra::ExactLength, &format!("Make it {min}:{sec:02}…"));
+        wanted(ui, sh, Extra::Loop, "Seamless loop…");
+        wanted(ui, sh, Extra::Wav24, "24-bit WAV…");
+        wanted(ui, sh, Extra::Stems, "Stems…");
+    });
+}
+fn export_extra(sh: &mut Shell, r: &std::sync::Arc<crate::engine::Rendered>, extra: Extra) {
+    let dir = crate::store::export_dir();
+    let to = if extra == Extra::Stems { sh.dialogs.pick_folder(&dir) } else { sh.dialogs.save_file(&sh.model.extra_file_name(r, &sh.model.extra_label(extra)), "wav", &dir) };
+    if let Some(p) = to { sh.model.export_extra(r, extra, &p); }
 }
 
 /// Keyboard: space plays and pauses; N rolls a new melody; arrows seek and nudge the volume; Ctrl+1 to 4 switch screen;

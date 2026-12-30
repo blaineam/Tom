@@ -15,6 +15,7 @@ impl Dialogs for Native {
     fn save_file(&self, file_name: &str, extension: &str, dir: &std::path::Path) -> Option<std::path::PathBuf> {
         rfd::FileDialog::new().set_file_name(file_name).add_filter(extension.to_uppercase(), &[extension]).set_directory(dir).save_file()
     }
+    fn pick_folder(&self, dir: &std::path::Path) -> Option<std::path::PathBuf> { rfd::FileDialog::new().set_directory(dir).pick_folder() }
 }
 
 struct App {

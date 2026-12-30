@@ -16,7 +16,7 @@ fn files() -> Vec<PathBuf> {
         }
     }
     walk(root, &mut out);
-    for extra in ["../docs/DESKTOP.md", "../.github/workflows/desktop.yml"] { let p = root.join(extra); if p.exists() { out.push(p); } }
+    for extra in ["../docs/DESKTOP.md", "../.github/workflows/desktop.yml", "../plus/release.json", "../plus/endpoints.json"] { let p = root.join(extra); if p.exists() { out.push(p); } }
     out
 }
 /// These files talk about the rules themselves, so they name the forbidden words.
