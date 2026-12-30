@@ -73,6 +73,7 @@ import com.blainemiller.tom.AppModel
 import com.blainemiller.tom.AppTab
 import com.blainemiller.tom.engine.Blueprint
 import com.blainemiller.tom.engine.BlockInfo
+import com.blainemiller.tom.extras.ComposerExtras
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.max
 
@@ -92,6 +93,7 @@ fun ComposerScreen(model: AppModel, modifier: Modifier = Modifier) {
             if (bp == null) EmptyComposer(model) else {
                 Header(model, bp)
                 TimelineCard(model, bp)
+                ComposerExtras(model)
                 val sel = model.selectedBlock?.let { id -> bp.blocks.firstOrNull { it.id == id } }
                 if (sel != null) Inspector(model, sel)
                 else Hint("Tap a block to change what it plays.", Modifier.fillMaxWidth().padding(vertical = 8.dp))

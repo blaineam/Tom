@@ -1,7 +1,21 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Two editions. `play` is for Google Play: the free features and nothing else. `direct` is the download from GitHub and the
+// F-Droid repo, which adds what src/direct holds once the release switch in ../plus/release.json is on.
+@Suppress("UNCHECKED_CAST")
+fun plusFile(name: String) = JsonSlurper().parse(rootProject.file("../plus/$name")) as Map<String, Any?>
+val signingKey: String? = System.getenv("TOM_ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
+// `-PtomPlusPreview` turns the switch on for a local or CI look. Never for a build that is signed to be given out.
+val plusPreview = providers.gradleProperty("tomPlusPreview").isPresent
+require(!(plusPreview && signingKey != null)) { "tomPlusPreview is not for signed builds" }
+val plusOnSale = plusFile("release.json")["onSale"] == true || plusPreview
+@Suppress("UNCHECKED_CAST")
+val licensing = plusFile("endpoints.json").let { (it["environments"] as Map<String, Map<String, Any?>>).getValue(it["active"] as String) }
 
 kotlin {
     compilerOptions {
@@ -26,6 +40,30 @@ android {
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }
     }
 
+    flavorDimensions += "edition"
+    productFlavors {
+        create("play") { dimension = "edition" }
+        create("direct") {
+            dimension = "edition"
+            buildConfigField("boolean", "PLUS_ON_SALE", plusOnSale.toString())
+            buildConfigField("String", "LICENSING_URL", "\"${licensing["baseUrl"]}\"")
+            buildConfigField("String[]", "LICENSING_KEYS", (licensing["publicKeys"] as List<*>).joinToString(", ", "{ ", " }") { "\"$it\"" })
+            externalNativeBuild { cmake { arguments += "-DTOM_DIRECT=ON" } }
+            proguardFile("src/direct/proguard-rules.pro")
+        }
+    }
+    // The network permission arrives only with something that needs it.
+    if (plusOnSale) sourceSets.getByName("direct").manifest.srcFile("src/direct/plus/AndroidManifest.xml")
+
+    // The release key comes from the environment (CI secrets), never from the repository. Without it a release build is
+    // unsigned, or signed with the debug key for a test install with `-PdebugSignedRelease`.
+    if (signingKey != null) signingConfigs.create("release") {
+        storeFile = File(signingKey)
+        storePassword = System.getenv("TOM_ANDROID_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("TOM_ANDROID_KEY_ALIAS")
+        keyPassword = System.getenv("TOM_ANDROID_KEY_PASSWORD")
+    }
+
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
 
     buildTypes {
@@ -33,6 +71,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (signingKey != null) signingConfig = signingConfigs.getByName("release")
+            else if (providers.gradleProperty("debugSignedRelease").isPresent) signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -40,7 +80,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 
     lint { warningsAsErrors = false; abortOnError = true }
 
@@ -50,8 +90,8 @@ android {
         unitTests.isReturnDefaultValues = true
         unitTests.all { test ->
             // The unit tests run the real engine on the JVM when the host library exists (android/scripts/build-host.sh).
-            val host = rootProject.layout.projectDirectory.file("host-out/libtom_jni.dylib").asFile
-            if (host.exists()) test.systemProperty("tom.jni", host.absolutePath)
+            val host = listOf("dylib", "so").map { rootProject.layout.projectDirectory.file("host-out/libtom_jni.$it").asFile }.firstOrNull { it.exists() }
+            if (host != null) test.systemProperty("tom.jni", host.absolutePath)
             test.systemProperty("tom.repo", rootProject.layout.projectDirectory.dir("..").asFile.absolutePath)
             test.testLogging { events("passed", "failed", "skipped"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         }

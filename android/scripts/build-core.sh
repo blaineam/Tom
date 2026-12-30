@@ -5,7 +5,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="$HOME/.cargo/bin:$PATH"   # Homebrew's rust has no Android targets
-export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -d /opt/homebrew/share/android-commandlinetools/ndk/* | sort | tail -1)}"
+export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -d "${ANDROID_HOME:-/nonexistent}"/ndk/* /opt/homebrew/share/android-commandlinetools/ndk/* 2>/dev/null | sort | tail -1)}"
 abis=("$@"); [ ${#abis[@]} -eq 0 ] && abis=(arm64-v8a x86_64)
 for abi in "${abis[@]}"; do
   out="$here/core-out/$abi"

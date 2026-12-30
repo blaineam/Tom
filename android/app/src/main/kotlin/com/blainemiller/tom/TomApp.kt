@@ -2,6 +2,7 @@ package com.blainemiller.tom
 
 import android.app.Application
 import com.blainemiller.tom.engine.Tom
+import com.blainemiller.tom.extras.createExtras
 import com.blainemiller.tom.playback.AudioTrackSink
 import com.blainemiller.tom.playback.PcmPlayer
 import com.blainemiller.tom.playback.PlaybackGuard
@@ -17,6 +18,7 @@ class TomApp : Application() {
     val model: AppModel by lazy {
         val m = AppModel(Tom.shared, PcmPlayer { AudioTrackSink() }, File(filesDir, "Tom"), cacheDir, scope)
         guard = PlaybackGuard(this, m, scope)
+        m.extras = createExtras(m, File(filesDir, "Tom"), cacheDir, scope)
         m
     }
     private var guard: PlaybackGuard? = null

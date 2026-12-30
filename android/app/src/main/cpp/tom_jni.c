@@ -9,29 +9,7 @@
 
 #define FN(ret, name) JNIEXPORT ret JNICALL Java_com_blainemiller_tom_engine_NativeCore_##name
 
-// ── helpers ───────────────────────────────────────────────────────────────────────────────────────────
-// A malloc'd, NUL-terminated copy of a byte array (NULL for a null array).
-static char *cstr(JNIEnv *env, jbyteArray a) {
-    if (!a) return NULL;
-    jsize n = (*env)->GetArrayLength(env, a);
-    char *s = malloc((size_t)n + 1);
-    if (!s) return NULL;
-    (*env)->GetByteArrayRegion(env, a, 0, n, (jbyte *)s);
-    s[n] = 0;
-    return s;
-}
-static jbyteArray bytes(JNIEnv *env, const void *p, size_t n) {
-    jbyteArray a = (*env)->NewByteArray(env, (jsize)n);
-    if (a && n) (*env)->SetByteArrayRegion(env, a, 0, (jsize)n, (const jbyte *)p);
-    return a;
-}
-// Takes ownership of a core string.
-static jbyteArray take(JNIEnv *env, char *s) {
-    if (!s) return bytes(env, "", 0);
-    jbyteArray a = bytes(env, s, strlen(s));
-    tom_string_free(s);
-    return a;
-}
+#include "tom_jni_util.h"
 
 // ── the normalize upcall ──────────────────────────────────────────────────────────────────────────────
 // tom_decode_share calls back on the same thread, synchronously; the C callback has no user data, so the

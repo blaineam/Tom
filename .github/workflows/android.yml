@@ -1,0 +1,239 @@
+# Tom for Android (android/): both editions built, tested and checked, then the shrunk direct edition opened on an emulator.
+#   play    for Google Play: the free features and nothing else (android/tools/check-play-purity.sh reads the bundle)
+#   direct  the APK for GitHub and the F-Droid repo: the same, plus Tom Plus once plus/release.json turns it on
+#
+# Nothing here publishes. The `release` job signs both editions with Tom's release key, only for an `android-v*` tag or a
+# run started by hand with "sign" ticked, never for a pull request, so proposed code can't reach the key. It fails when the
+# key isn't set up. A tag also gets a DRAFT GitHub prerelease with the direct APK; publishing it is a person's decision,
+# and so is uploading the bundle to Google Play. The owner sets the key up once with android/tools/setup-signing.sh, which
+# stores these repository secrets and writes android/signing-cert.sha256 (to commit):
+#   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+name: android
+on:
+  push:
+    branches: ['**']
+    tags: ['android-v*']   # path filters are not used for tag pushes
+    paths: ['android/**', 'core/**', 'plus/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', 'core/**', 'plus/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: "Also build both editions signed with the release key (kept on the run, not published)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Also validates the checked-in Gradle wrapper jar.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Rust targets, NDK and cargo-ndk
+        run: &toolchain |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add aarch64-linux-android x86_64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          cargo install cargo-ndk --locked
+      - name: Release version numbers and store text
+        run: |
+          sh android/tools/test-version.sh
+          android/tools/check-play-purity.sh --listings android/play/listings
+      - name: The engine for this runner, so the unit tests use the real one
+        run: android/scripts/build-host.sh
+      - name: Unit tests of both editions
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest :app:testDirectDebugUnitTest
+      - name: Android lint
+        working-directory: android
+        run: ./gradlew --no-daemon :app:lintPlayDebug :app:lintDirectDebug
+      - name: Lint reports
+        if: failure()
+        run: cat android/app/build/reports/lint-results-*.txt 2>/dev/null || true
+      # Signed with a throwaway debug key: for testing, not for distribution.
+      - name: The Play bundle and the direct APK, shrunk
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon -PdebugSignedRelease :app:bundlePlayRelease :app:assembleDirectRelease
+          mkdir -p ../out
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab ../out/
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk ../out/
+      # The same edition with the switch on: proves it builds, and is the control for the check below.
+      - name: The direct APK with Tom Plus on sale
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon -PdebugSignedRelease -PtomPlusPreview :app:assembleDirectRelease
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk ../out/app-direct-preview.apk
+      - name: The Play bundle names nothing beyond the free features
+        run: |
+          android/tools/check-play-purity.sh --expect-paid out/app-direct-preview.apk
+          android/tools/check-play-purity.sh out/app-play-release.aab
+      - name: The direct APK asks for the network only when Tom Plus is on sale
+        run: |
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          has() { "$aapt2" dump permissions "$1" | grep -q "'android.permission.INTERNET'"; }
+          has out/app-direct-preview.apk || { echo "::error::the preview has no network permission"; exit 1; }
+          if grep -qE '"onSale": *true' plus/release.json; then has out/app-direct-release.apk; else ! has out/app-direct-release.apk; fi
+      - name: Both processors are in, and load on 16 KB pages
+        run: |
+          for abi in arm64-v8a x86_64; do
+            unzip -l out/app-direct-release.apk | grep -q "lib/$abi/libtom_jni.so"
+            unzip -l out/app-play-release.aab | grep -q "base/lib/$abi/libtom_jni.so"
+          done
+          android/tools/check-page-size.sh out/app-play-release.aab
+          android/tools/check-page-size.sh out/app-direct-release.apk
+          ls -l out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tom-android-test-builds
+          path: out
+          retention-days: 14
+          if-no-files-found: error
+
+  smoke:
+    name: open every screen on an emulator (${{ matrix.apk }})
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        apk: [app-direct-release, app-direct-preview]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tom-android-test-builds
+          path: apk
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          EXPECT_PLUS: ${{ matrix.apk == 'app-direct-preview' && '1' || '' }}
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          script: android/tools/smoke.sh apk/${{ matrix.apk }}.apk shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tom-android-screens-${{ matrix.apk }}
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
+
+  release:
+    needs: [build, smoke]
+    if: startsWith(github.ref, 'refs/tags/android-v') || (github.event_name == 'workflow_dispatch' && inputs.sign)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: The signing key must be set up
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ] || [ ! -s android/signing-cert.sha256 ]; then
+            echo "::error title=No signed build::the four ANDROID_ signing secrets and android/signing-cert.sha256 are needed; the owner runs android/tools/setup-signing.sh once and commits the fingerprint"
+            exit 1
+          fi
+      - name: Version
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/android-v*)
+              version=$(sh android/tools/version.sh "$GITHUB_REF_NAME")
+              echo "VERSION_NAME=${version% *}" >> "$GITHUB_ENV"
+              echo "VERSION_FLAGS=-PtomVersionName=${version% *} -PtomVersionCode=${version#* }" >> "$GITHUB_ENV" ;;
+            *)
+              # A build by hand keeps the default versionCode (1): any tagged release installs over it.
+              echo "VERSION_NAME=1.0.0-dev.${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+              echo "VERSION_FLAGS=-PtomVersionName=1.0.0-dev.${GITHUB_SHA::7}" >> "$GITHUB_ENV" ;;
+          esac
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-read-only: true
+      - name: Rust targets, NDK and cargo-ndk
+        run: *toolchain
+      # The key exists on disk only for this step and is removed however it ends.
+      - name: Build both editions, signed
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          TOM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TOM_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TOM_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export TOM_ANDROID_KEYSTORE="$RUNNER_TEMP/tom-release.jks"
+          trap 'rm -f "$TOM_ANDROID_KEYSTORE"' EXIT
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$TOM_ANDROID_KEYSTORE")
+          unset KEYSTORE_BASE64
+          ./gradlew --no-daemon $VERSION_FLAGS :app:bundlePlayRelease :app:assembleDirectRelease
+      - name: Check the signatures and package
+        run: |
+          apk=android/app/build/outputs/apk/direct/release/app-direct-release.apk
+          aab=android/app/build/outputs/bundle/playRelease/app-play-release.aab
+          want=$(tr -d '[:space:]' < android/signing-cert.sha256)
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          got=$("$apksigner" verify --print-certs "$apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          [ "$got" = "$want" ] || { echo "::error::the APK is signed with $got, but Tom's key is $want"; exit 1; }
+          got=$(keytool -printcert -jarfile "$aab" | grep -m1 'SHA256:' | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          [ "$got" = "$want" ] || { echo "::error::the bundle is signed with $got, but Tom's key is $want"; exit 1; }
+          android/tools/check-play-purity.sh "$aab"
+          android/tools/check-page-size.sh "$aab"
+          android/tools/check-page-size.sh "$apk"
+          mkdir -p dist play
+          cp "$aab" "play/Tom-$VERSION_NAME-play.aab"
+          cp "$apk" "dist/Tom-$VERSION_NAME-android.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tom-android-signed-apk
+          path: dist
+          retention-days: 30
+          if-no-files-found: error
+      # For Google Play only, so it stays out of the GitHub release files.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tom-android-play-bundle
+          path: play
+          retention-days: 30
+          if-no-files-found: error
+
+  draft:
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tom-android-signed-apk
+          path: dist
+      - name: Draft the GitHub prerelease (nothing is public until someone publishes it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "::error::there is already a release for $GITHUB_REF_NAME"; exit 1; fi
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --prerelease --latest=false --verify-tag \
+            --title "Tom for Android ${GITHUB_REF_NAME#android-v}" --notes-file android/RELEASE_NOTES.md

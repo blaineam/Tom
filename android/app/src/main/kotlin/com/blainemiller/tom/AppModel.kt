@@ -17,6 +17,7 @@ import com.blainemiller.tom.engine.StationInfo
 import com.blainemiller.tom.engine.StyleInfo
 import com.blainemiller.tom.engine.Tom
 import com.blainemiller.tom.engine.TomSong
+import com.blainemiller.tom.extras.Extras
 import com.blainemiller.tom.playback.PcmPlayer
 import com.blainemiller.tom.playback.Radio
 import kotlinx.coroutines.CancellationException
@@ -96,6 +97,11 @@ class AppModel(
     val blockTypes: List<BlockType>
     /** The song the export sheet is open for, or null. */
     var exporting by mutableStateOf<RenderedSong?>(null)
+
+    /** What this edition adds to the screens, if anything (see the `extras` package of each edition). */
+    var extras by mutableStateOf<Extras?>(null)
+    /** Called when the Composer's song was written again or cleared. */
+    var onComposed: (() -> Unit)? = null
 
     private val blueprints = BlueprintStore(dataDir)
     private var composeJob: Job? = null
@@ -305,9 +311,10 @@ class AppModel(
         try {
             val (r, tl) = withContext(worker) { tom.render(b) to tom.timeline(b) }
             composerError = null; composed = r; starts = tl.starts
+            onComposed?.invoke()
             blueprints.save(b)
             if (autoplay) { soloPlaying = false; source = AppTab.Composer; configureTransport(); subtitle = "Composer"; player.load(r) }
-            else if (source == AppTab.Composer && player.state.value.song != null && !soloPlaying) player.replace(r)
+            else if (source == AppTab.Composer && player.state.value.song != null && !soloPlaying) { subtitle = "Composer"; player.replace(r) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { composerError = e.message ?: "Couldn't write this song." } finally { isComposing = false }
     }
 
@@ -316,6 +323,22 @@ class AppModel(
         if (source == AppTab.Composer && !soloPlaying && player.state.value.song?.song?.link == c.song.link) { player.toggle(); return }
         soloPlaying = false; source = AppTab.Composer; configureTransport(); subtitle = "Composer"; player.load(c)
     }
+
+    /** The Composer's song (not a single block of it) is what the player has. */
+    val composerOnAir: Boolean get() = source == AppTab.Composer && !soloPlaying && composed != null && player.state.value.song?.song?.link == composed?.song?.link
+
+    /**
+     * Plays [pcm] as the Composer's song: the same notes, title and link with different audio, so saving and sharing
+     * stay about the song itself. Null is the song as written. Keeps its place when that song is already on.
+     */
+    fun playComposed(pcm: ShortArray?, subtitle: String) {
+        val c = composed ?: return
+        val r = if (pcm == null) c else RenderedSong(c.song, pcm, c.seconds, c.bpm, c.notes)
+        if (composerOnAir) player.replace(r) else { soloPlaying = false; source = AppTab.Composer; configureTransport(); player.load(r) }
+        this.subtitle = subtitle
+    }
+
+    fun showComposerError(text: String) { composerError = text }
 
     fun playBlock(id: String) {
         val b = blueprint ?: return
@@ -353,6 +376,7 @@ class AppModel(
 
     fun clearComposer() {
         composeJob?.cancel(); blueprint = null; composed = null; starts = emptyList(); selectedBlock = null; blueprints.save(null)
+        onComposed?.invoke()
         if (source == AppTab.Composer) player.stop()
     }
 }

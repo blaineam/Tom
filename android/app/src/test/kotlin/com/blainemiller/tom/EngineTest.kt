@@ -13,7 +13,7 @@ import org.junit.Test
 
 /**
  * The real Rust core through the real JNI shim, on the JVM. Needs `android/scripts/build-host.sh` to have built
- * host-out/libtom_jni.dylib; without it these tests are skipped (the build prints that).
+ * host-out/libtom_jni; without it these tests are skipped (the build prints that).
  */
 class EngineTest {
     private lateinit var tom: Tom

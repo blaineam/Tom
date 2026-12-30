@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.blainemiller.tom.AppModel
 import com.blainemiller.tom.AppTab
+import com.blainemiller.tom.extras.ExtrasHost
+import com.blainemiller.tom.extras.TitleExtras
 
 private data class Destination(val tab: AppTab, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -67,6 +69,7 @@ fun TomRoot(model: AppModel) {
     // Predictive back: from Radio or Songs, back goes to the Melody Machine before leaving the app.
     BackHandler(enabled = model.tab != AppTab.Melody) { model.tab = AppTab.Melody }
 
+    ExtrasHost(model)
     model.exporting?.let { ExportSheet(model, it) { model.exporting = null } }
     Scaffold(
         containerColor = Palette.body,
@@ -99,7 +102,10 @@ fun TomRoot(model: AppModel) {
             }
             Column(Modifier.weight(1f).fillMaxSize()) {
                 val title = when (model.tab) { AppTab.Melody -> "Melody Machine"; AppTab.Composer -> "Composer"; AppTab.Radio -> "Radio"; AppTab.Songs -> "Songs" }
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = Palette.ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+                Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.headlineSmall, color = Palette.ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(horizontal = 20.dp, vertical = 12.dp))
+                    TitleExtras(model)
+                }
                 when (model.tab) {
                     AppTab.Melody -> MelodyScreen(model, wide = twoColumn, modifier = Modifier.weight(1f))
                     AppTab.Composer -> ComposerScreen(model, Modifier.weight(1f))

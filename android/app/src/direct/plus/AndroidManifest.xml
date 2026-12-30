@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The direct edition once Tom Plus is on sale (plus/release.json): the licensing service and nothing else is called.
+     Until then the direct edition has no network permission either (app/build.gradle.kts adds this file). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

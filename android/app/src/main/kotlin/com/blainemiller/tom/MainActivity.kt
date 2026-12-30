@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         // A controller keeps the media service bound while the screen is open; the service itself outlives the screen while music plays.
         val token = SessionToken(this, ComponentName(this, TomService::class.java))
         controller = MediaController.Builder(this, token).buildAsync()
+        model.extras?.onForeground()
     }
 
     override fun onStop() {

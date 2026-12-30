@@ -9,7 +9,7 @@ import java.io.File
 class RulesTest {
     private val sources: List<File> by lazy {
         val root = File(System.getProperty("tom.repo") ?: "..", "android")
-        File(root, "app/src/main").walkTopDown().filter { it.isFile && it.extension in setOf("kt", "xml", "kts", "c", "txt") }.toList() +
+        listOf("main", "play", "direct").flatMap { File(root, "app/src/$it").walkTopDown() }.filter { it.isFile && it.extension in setOf("kt", "xml", "kts", "c", "txt") } +
             listOf(File(root, "app/build.gradle.kts"), File(root, "../docs/NATIVE.md")).filter { it.exists() }
     }
 
@@ -38,6 +38,7 @@ class RulesTest {
     @Test fun noPlayBillingNoPricesNoInternet() {
         val manifest = File(sources.first { it.name == "AndroidManifest.xml" }.path).readText()
         assertTrue(!manifest.contains("android.permission.INTERNET"))
+        assertTrue("the Play edition has no manifest of its own", sources.none { it.path.contains("src/play") && it.name == "AndroidManifest.xml" })
         val gradle = File(sources.first { it.name == "build.gradle.kts" }.path).readText()
         assertTrue(!gradle.contains("billing", ignoreCase = true))
         val price = Regex("""\$\s?\d|\d\s?(USD|EUR)|€\s?\d|£\s?\d|per month|per year|/mo\b|/yr\b""", RegexOption.IGNORE_CASE)
