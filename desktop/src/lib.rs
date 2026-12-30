@@ -7,6 +7,7 @@
 //! feature and are checked on the CI runners and in the Hank guest, never run on the host Mac.
 pub mod blueprint;
 pub mod engine;
+pub mod licence;
 pub mod links;
 pub mod mixer;
 pub mod model;

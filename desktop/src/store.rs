@@ -46,6 +46,17 @@ pub fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     fs::write(&tmp, text)?;
     fs::rename(&tmp, path)
 }
+/// The same for the licence file: only this user may read it.
+pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() { fs::create_dir_all(dir)?; }
+    let tmp = path.with_extension("tmp");
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    std::io::Write::write_all(&mut o.open(&tmp)?, text.as_bytes())?;
+    fs::rename(&tmp, path)
+}
 pub fn read_json(path: &Path) -> Option<J> { fs::read_to_string(path).ok().and_then(|t| parse(&t).ok()) }
 
 /// A file name for an export: letters, digits, space, dash and underscore only.

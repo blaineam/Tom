@@ -40,12 +40,14 @@ pub struct UiState {
     pub new_length: String,
     /// Shown above the mini player when there is no usable sound device.
     pub audio_error: Option<String>,
+    /// A Tom Plus key being typed or pasted.
+    pub plus_key: String,
 }
 
 impl UiState {
     pub fn new(m: &Model) -> UiState {
         UiState { seed_text: m.recipe.tag.clone(), seed_focused: false, make_tag: String::new(), make_style: String::new(), make_length: "full".into(), link_text: String::new(), focus_link: false,
-            renaming: None, new_style: String::new(), new_length: "full".into(), audio_error: None }
+            renaming: None, new_style: String::new(), new_length: "full".into(), audio_error: None, plus_key: String::new() }
     }
 }
 

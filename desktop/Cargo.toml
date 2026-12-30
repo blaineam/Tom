@@ -18,14 +18,18 @@ required-features = ["gui"]
 [features]
 default = ["gui"]
 # The window, sound output, file dialogs and media keys. Off for the headless logic tests (`--no-default-features`).
-gui = ["dep:eframe", "dep:egui", "dep:cpal", "dep:rfd", "dep:souvlaki", "dep:raw-window-handle"]
+gui = ["dep:eframe", "dep:egui", "dep:cpal", "dep:rfd", "dep:souvlaki", "dep:raw-window-handle", "dep:rustls", "dep:rustls-native-certs"]
 
 [dependencies]
 # The engine. It has no runtime crates and stays that way: everything below is the app shell only.
 tom-core = { path = "../core" }
 # Tags are NFKD-normalised and lower-cased before the engine sees them (the same job Swift and Kotlin do with the OS).
 unicode-normalization = "0.1"
-eframe = { version = "0.38", optional = true, default-features = false, features = ["wgpu", "default_fonts", "accesskit", "wayland", "x11"] }
+# Tom Plus: the licence's Ed25519 signature is checked offline (ring); the licensing service is called over TLS with the computer's own roots.
+ring = "0.17"
+rustls = { version = "0.23", optional = true, default-features = false, features = ["std", "tls12", "ring"] }
+rustls-native-certs = { version = "0.8", optional = true }
+eframe = { version = "0.38", optional = true, default-features = false, features = ["wgpu", "default_fonts", "accesskit", "clipboard", "links", "wayland", "x11"] }
 egui = { version = "0.38", optional = true, default-features = false }
 raw-window-handle = { version = "0.6", optional = true }
 cpal = { version = "0.18", optional = true }

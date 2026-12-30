@@ -5,10 +5,11 @@
 use eframe::egui;
 use std::sync::Arc;
 use tom_desktop::audio::Output;
+use tom_desktop::licence::{self, http::Https, Manager, Setup};
 use tom_desktop::media::Media;
 use tom_desktop::model::Model;
 use tom_desktop::ui::{self, Dialogs, Shell};
-use tom_desktop::{links, scene, store};
+use tom_desktop::{links, plus, scene, store};
 
 struct Native;
 impl Dialogs for Native {
@@ -17,6 +18,22 @@ impl Dialogs for Native {
     }
     fn pick_folder(&self, dir: &std::path::Path) -> Option<std::path::PathBuf> { rfd::FileDialog::new().set_directory(dir).pick_folder() }
 }
+
+/// Tom Plus, in a build whose release switch is on. (A debug build can look at it early with `TOM_PLUS=sale`, or with
+/// everything unlocked with `TOM_PLUS=1`, as on Apple.)
+fn plus_setup(model: &mut Model, repaint: Arc<dyn Fn() + Send + Sync>) {
+    let preview = if cfg!(debug_assertions) { std::env::var("TOM_PLUS").unwrap_or_default() } else { String::new() };
+    if preview == "1" { model.plus = plus::Plus::new(true, Box::new(Unlocked)); return; }
+    if !plus::on_sale() && preview != "sale" { return; }
+    let over = std::env::var("LICENSING_ENV").ok();
+    let made = licence::endpoint(over.as_deref()).and_then(|(base, keys)| Manager::new(Setup {
+        app: licence::APP.into(), base, keys, http: Box::new(Https), file: model.dir.join("plus.json"),
+        changed: Box::new(move || repaint()), now: Box::new(|| store::now_secs() as i64),
+    }));
+    match made { Ok(m) => model.sell_plus(m), Err(e) => eprintln!("Tom Plus is off: {e}") }
+}
+struct Unlocked;
+impl plus::Entitlement for Unlocked { fn is_unlocked(&self) -> bool { cfg!(debug_assertions) } }
 
 struct App {
     shell: Shell,
@@ -62,7 +79,8 @@ fn main() -> eframe::Result {
         ui::install(&cc.egui_ctx);
         let ctx = cc.egui_ctx.clone();
         let repaint: Arc<dyn Fn() + Send + Sync> = Arc::new(move || ctx.request_repaint());
-        let mut model = Model::new(&dir, repaint);
+        let mut model = Model::new(&dir, repaint.clone());
+        plus_setup(&mut model, repaint);
         if silent { model.transport.set_volume(0.0); }
         if let Some(s) = &scene_name { if !scene::apply(&mut model, s, silent, style.as_deref(), station.as_deref()) { eprintln!("Unknown scene \"{s}\"; use one of {:?}", scene::SCENES); } }
         else if let Some(l) = &link { model.open_link(l, false); }

@@ -247,3 +247,32 @@ fn the_plus_screens_fit_every_window() {
         }
     }
 }
+
+/// The service as the Plus screen meets it: plans with prices, and no answer to anything else.
+struct Service;
+impl tom_desktop::licence::http::Http for Service {
+    fn send(&self, r: &tom_desktop::licence::http::Request) -> Result<tom_desktop::licence::http::Response, String> {
+        if !r.url.ends_with("/v1/plans/tom") { return Err("offline".into()); }
+        let plan = |id: &str, cents: i64| format!(r#"{{"plan":"{id}","price_cents":{cents},"currency":"cad"}}"#);
+        Ok(tom_desktop::licence::http::Response { status: 200, body: format!(r#"{{"plans":[{},{},{}]}}"#, plan("plus-monthly", 111), plan("plus-yearly", 2222), plan("plus-lifetime", 33333)) })
+    }
+}
+
+#[test]
+fn the_plus_screen_sells_the_plans_at_the_services_prices_and_takes_a_key() {
+    use tom_desktop::licence::{endpoint, Manager, Setup, APP};
+    let ctx = ctx();
+    let mut sh = shell("ui-plus-buy");
+    let (base, keys) = endpoint(None).unwrap();
+    let file = sh.model.dir.join("plus.json");
+    let m = Manager::new(Setup { app: APP.into(), base, keys, http: Box::new(Service), file, changed: Box::new(|| {}), now: Box::new(|| 1_800_000_000) }).unwrap();
+    sh.model.sell_plus(m.clone());
+    sh.model.show_plus(None);
+    for _ in 0..500 { if !m.screen().busy { break; } std::thread::sleep(Duration::from_millis(10)); }
+    let (t, _) = read(&ctx, &mut sh, 1600.0, 2400.0);
+    for word in ["YOUR PLAN", "Free", "Tom Plus, monthly   1.11 CAD", "Tom Plus, yearly   22.22 CAD", "Tom Plus, once, for good   333.33 CAD", "Have a key?", "Activate", SUPPORT_NOTE] { assert!(t.contains(word), "missing {word}"); }
+    m.enter("TOM1.not.real");
+    for _ in 0..500 { if !m.screen().busy { break; } std::thread::sleep(Duration::from_millis(10)); }
+    let (t, right) = read(&ctx, &mut sh, 760.0, 2400.0);
+    assert!(t.contains("That key isn't valid for Tom on this system.") && right <= 760.5, "{right}");
+}

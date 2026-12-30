@@ -1,7 +1,7 @@
 //! The Tom Plus screen: the five optional extras, what stays free, and the owner's note. Mirrors `PaywallView.swift`.
 //! Only a build whose release switch is on ever opens it.
 use super::{widgets::*, Shell};
-use crate::model::Model;
+use crate::licence::{Manager, Plan};
 use crate::plus::{Extra, FREE_STAYS_FREE, SUPPORT_NOTE};
 use crate::theme;
 use egui::{Color32, CornerRadius, Frame, Margin, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
@@ -17,22 +17,75 @@ pub fn window(ctx: &egui::Context, sh: &mut Shell) {
         egui::ScrollArea::vertical().max_height((screen.height() - 120.0).max(240.0)).show(ui, |ui| {
             ui.set_width(w - 14.0);
             hero(ui);
+            your_plan(ui, sh);
             ui.label(RichText::new("Optional extras that make saving Tom's music as audio files quick and easy, ready for your own projects.").size(15.0).strong());
             ui.add_space(4.0);
             for e in Extra::ALL { feature(ui, e, sh.model.plus_highlight == Some(e)); }
             ui.add_space(4.0);
-            card(ui, None, |ui| { label(ui, "Everything you already have stays free"); note(ui, FREE_STAYS_FREE); });
-            offer(ui, &mut sh.model);
+            card(ui, None, |ui| { label(ui, "Everything you already have stays free"); body(ui, FREE_STAYS_FREE); });
+            offer(ui, sh);
             ui.add_space(4.0);
-            note(ui, SUPPORT_NOTE);
+            body(ui, SUPPORT_NOTE);
+            ui.hyperlink_to(RichText::new("Privacy Policy").small(), "https://wemiller.com/privacy/");
             ui.add_space(4.0);
             if soft(ui, "Close") { close = true; }
         });
     });
-    if !open || close { sh.model.plus_open = false; }
+    if !open || close || ctx.input(|i| i.key_pressed(egui::Key::Escape)) { sh.model.plus_open = false; }
 }
 
-fn offer(_ui: &mut Ui, _m: &mut Model) {}
+/// "Your plan", first thing on the screen, for people who pay and people who don't.
+fn your_plan(ui: &mut Ui, sh: &Shell) {
+    let plan = sh.model.licence.as_ref().and_then(Manager::plan);
+    card(ui, Some("Your plan"), |ui| {
+        if !sh.model.plus.is_unlocked() { label(ui, "Free"); body(ui, "Everything in Tom except the extras below."); return; }
+        label(ui, "Tom Plus");
+        body(ui, match &plan { Some(Plan { until: Some(_), .. }) => "Your subscription. Tom renews its key by itself while the plan runs.", _ => "Yours for good." });
+        if let Some(p) = &plan {
+            if !p.holder.is_empty() { body(ui, &p.holder); }
+            if soft(ui, "Copy my key") { ui.ctx().copy_text(p.key.clone()); }
+        }
+    });
+}
+
+/// The plans with the service's prices, what is happening with a purchase, and the box for a key.
+fn offer(ui: &mut Ui, sh: &mut Shell) {
+    let Some(l) = sh.model.licence.clone() else { return };
+    let s = l.screen();
+    if let Some(url) = l.take_url() { ui.ctx().open_url(egui::OpenUrl::new_tab(url)); }
+    let owned = sh.model.plus.is_unlocked();
+    card(ui, None, |ui| {
+        if owned { ui.label(RichText::new("Thank you for supporting Tom.").strong().color(accent())); }
+        else {
+            for p in &s.plans {
+                let text = match p.price_text() { Some(t) => format!("{}   {t}", p.title()), None => p.title().to_string() };
+                if primary_enabled(ui, &text, !s.busy) { l.buy(&p.id); }
+                if let Some(d) = p.trial_days { body(ui, &format!("The first {d} days are free, then the price above. Cancel before they end and you pay nothing.")); }
+            }
+            if s.plans.is_empty() && s.plans_loaded {
+                body(ui, "The plans can't be shown right now. Everything else in Tom works as always.");
+                if soft_enabled(ui, "Try again", !s.busy) { l.show_plans(); }
+            }
+            if !s.plans.is_empty() { body(ui, "You pay on Stripe's page in your browser. Monthly and yearly plans renew until you cancel them. The one-time option is paid once and never renews."); }
+            if l.has_pending() && soft_enabled(ui, "I've paid", !s.busy) { l.enter(""); }
+        }
+        ui.separator();
+        label(ui, "Have a key?");
+        ui.horizontal(|ui| {
+            let w = ui.available_width() - 130.0;
+            let r = lcd_edit(ui, &mut sh.ui.plus_key, "Paste your Tom Plus key", w);
+            let go = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            let ready = !s.busy && !sh.ui.plus_key.trim().is_empty();
+            if (soft_enabled(ui, "Activate", ready) || go) && ready { l.enter(&sh.ui.plus_key); sh.ui.plus_key.clear(); }
+        });
+        if owned && ui.link("Remove the key from this computer").clicked() { l.remove_key(); }
+        if s.busy { ui.horizontal(|ui| { ui.spinner(); body(ui, "Asking the licensing service…"); }); }
+        if let Some(m) = &s.message { body(ui, m); }
+    });
+}
+
+/// Reading text for this screen, a little larger than the app's small notes.
+fn body(ui: &mut Ui, text: &str) { ui.label(RichText::new(text).size(12.5).color(muted())); }
 
 /// The banner: four parts of a song as lanes of notes, with faders at the end, in the machine's own colours.
 fn hero(ui: &mut Ui) {
@@ -72,7 +125,7 @@ fn feature(ui: &mut Ui, e: Extra, on: bool) {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             icon(ui, e);
-            ui.vertical(|ui| { ui.spacing_mut().item_spacing.y = 2.0; label(ui, e.name()); note(ui, e.detail()); });
+            ui.vertical(|ui| { ui.spacing_mut().item_spacing.y = 2.0; label(ui, e.name()); body(ui, e.detail()); });
         });
     });
 }

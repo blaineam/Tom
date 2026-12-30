@@ -6,6 +6,7 @@
 //! This mirrors `AppModel.swift` on Apple and the Android view-model, screen for screen.
 use crate::blueprint::{self, Blueprint, Block};
 use crate::engine::{self, Catalog, EngineError, Recipe, Rendered, Shared, Song, StationInfo, StyleInfo};
+use crate::licence::Manager;
 use crate::links;
 use crate::mixer::{self, StemMix};
 use crate::plus::{Extra, Plus};
@@ -49,6 +50,8 @@ pub struct Model {
     pub catalog: Catalog,
     pub block_types: Vec<(String, i64)>,
     pub plus: Plus,
+    /// The licence behind `plus`, in a build that sells it.
+    pub licence: Option<Manager>,
     pub transport: Arc<Transport>,
     pub library: Library,
     pub radio: Radio,
@@ -146,7 +149,7 @@ impl Model {
             .unwrap_or_else(default_recipe);
         let blueprint = saved.as_ref().and_then(|s| s.get("blueprint")).map(|b| Blueprint { root: b.clone() }).filter(|b| !b.blocks().is_empty());
         let mut m = Model {
-            dir: dir.to_path_buf(), catalog: engine::catalog(), block_types: blueprint::block_types(), plus: Plus::default(),
+            dir: dir.to_path_buf(), catalog: engine::catalog(), block_types: blueprint::block_types(), plus: Plus::default(), licence: None,
             transport: Arc::new(Transport::new()), library: Library::open(dir), radio: Radio::open(dir),
             tab: Tab::Melody, source: Tab::Melody, subtitle: String::new(), message: None,
             recipe, melody: None, melody_error: None, melody_busy: false, opened: None, building: false,
@@ -635,8 +638,14 @@ impl Model {
 
     // ── Tom Plus ────────────────────────────────────────────────────────────────────────────────────────────────────
 
+    /// Sell and honour Tom Plus through the licensing service. Only a build whose release switch is on calls this.
+    pub fn sell_plus(&mut self, m: Manager) { m.start(); self.plus = Plus::new(true, Box::new(m.clone())); self.licence = Some(m); }
     /// Open the Tom Plus screen (only in a build that offers it).
-    pub fn show_plus(&mut self, about: Option<Extra>) { if self.plus.is_offered() { self.plus_open = true; self.plus_highlight = about; } }
+    pub fn show_plus(&mut self, about: Option<Extra>) {
+        if !self.plus.is_offered() { return; }
+        (self.plus_open, self.plus_highlight) = (true, about);
+        if let Some(l) = &self.licence { l.show_plans(); }
+    }
     /// May this extra run? If not, open the Plus screen on it.
     fn allow(&mut self, extra: Extra) -> bool {
         if self.plus.is_unlocked() { return true; }
