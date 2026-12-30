@@ -14,19 +14,21 @@ alive() {
     ! grep -q "ANR in $pkg" "$out/logcat.txt" || fail "not responding ($1)"
 }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null || true; }
+scroll() { adb shell input swipe $((w / 2)) $((h * 7 / 10)) $((w / 2)) $((h * 4 / 10)) 400; sleep 1; }
 # Taps the middle of the first element whose text or description is exactly $1; scrolls down a few times to find it.
 tap() {
     local n b
     for n in 1 2 3 4 5 6; do
         b=$(dump | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | tr '\n' ' ' || true)
         if [ -n "$b" ]; then set -- "$1" $b; adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)); sleep "${WAIT:-3}"; return 0; fi
-        [ "$n" -lt 3 ] || adb shell input swipe 500 1500 500 900 300
+        [ "$n" -lt 2 ] || scroll
         sleep 2
     done
     return 1
 }
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 
+read -r w h <<<"$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ')"
 adb install -r "$apk"
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c || true
@@ -39,7 +41,7 @@ sleep 10; alive "a whole song"; shot song
 if [ -n "${EXPECT_PLUS:-}" ]; then
     tap "Tom Plus" || fail "no Tom Plus button"
     alive "Tom Plus"; shot plus
-    adb shell input swipe 500 1700 500 400 300; sleep 2; shot plus-2; alive "Tom Plus, further down"
+    scroll; scroll; scroll; shot plus-2; alive "Tom Plus, further down"
 else
     ! dump | grep -qiE "tom plus|locked\)|optional extra" || fail "this build names Tom Plus"
 fi
