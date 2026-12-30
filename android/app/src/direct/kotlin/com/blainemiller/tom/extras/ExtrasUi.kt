@@ -45,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -191,7 +190,7 @@ fun ExtrasHost(model: AppModel) {
         openPage(context, url)
         x.onForeground()        // start looking for the finished payment
     }
-    ModalBottomSheet({ x.closePlus() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Palette.body) {
+    ModalBottomSheet({ x.closePlus() }, containerColor = Palette.body) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Tom Plus", style = MaterialTheme.typography.headlineMedium, color = Palette.ink, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
             Hero()
