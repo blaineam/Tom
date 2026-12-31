@@ -95,6 +95,7 @@ class Radio(
         work?.cancel()
         player.beginLoading()
         _error.value = null
+        _preparing.value = false      // the station's own song, if one was being written, was just cancelled
         work = scope.launch {
             try {
                 val r = withContext(worker) {

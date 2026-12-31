@@ -128,6 +128,46 @@ class ModelTest {
         assertFalse(m.canSkip)
     }
 
+    /** Android Auto: a tapped station arrives as "set this item", then "play", before its first song is written. */
+    @Test fun playRightAfterAStationIsPickedDoesNotStartTheMelodyInstead() = runTest {
+        val m = model(); advanceUntilIdle()
+        assertNotNull(m.melody)
+        m.tune(m.stations[1]); m.resume()
+        assertEquals(AppTab.Radio, m.source)
+        assertFalse(m.player.state.value.isPlaying)
+        advanceUntilIdle()
+        assertEquals("Track 0", m.player.state.value.song?.song?.title)
+        assertEquals("Jazz Radio", m.subtitle)
+        assertTrue(m.player.state.value.isPlaying); assertTrue(m.canSkip)
+        m.player.pause(); m.resume()                                 // once it's written, play is just play
+        assertTrue(m.player.state.value.isPlaying); assertEquals(AppTab.Radio, m.source)
+    }
+
+    @Test fun playRightAfterASavedSongIsPickedWaitsForThatSong() = runTest {
+        val m = model(); advanceUntilIdle()
+        fake.decodeResult = """{"kind":"song","song":{"title":"S","style":"pop","key":"C","mode":"major","bpm":100},"link":"#song:quiet-owl-7","title":"Quiet Owl"}"""
+        m.open("#song:quiet-owl-7"); m.resume()
+        assertFalse(m.player.state.value.isPlaying)
+        advanceUntilIdle()
+        assertEquals("Quiet Owl", m.player.state.value.song?.song?.title)
+        assertEquals(AppTab.Songs, m.source); assertTrue(m.player.state.value.isPlaying)
+    }
+
+    @Test fun playWorksAfterAStationFailsAndAfterASongFromHistoryTakesOver() = runTest {
+        val m = model(); advanceUntilIdle()
+        fake.failRender = "no"
+        m.tune(m.stations[1]); advanceUntilIdle()
+        fake.failRender = null
+        m.resume()
+        assertTrue("nothing is being written, so play starts the melody", m.player.state.value.isPlaying)
+        fake.decodeResult = """{"kind":"song","song":{"title":"S","style":"pop","key":"C","mode":"major","bpm":100},"link":"#song:x","title":"Heard before"}"""
+        m.tune(m.stations[1]); m.replayFromHistory("#song:x"); advanceUntilIdle()
+        assertFalse(m.radio.isPreparing.value)
+        m.player.pause(); m.resume()
+        assertTrue(m.player.state.value.isPlaying)
+        assertEquals("Heard before", m.player.state.value.song?.song?.title)
+    }
+
     @Test fun theNextRadioSongIsPreparedAheadAndHandedOverGaplessly() = runTest {
         val m = model(); advanceUntilIdle()
         m.tune(m.stations[1]); advanceUntilIdle()

@@ -87,7 +87,7 @@ class TomSessionPlayer(private val model: AppModel) : SimpleBasePlayer(Looper.ge
         .build()
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-        if (playWhenReady) { if (model.player.state.value.song == null) model.playMelody() else model.player.play() } else model.player.pause()
+        if (playWhenReady) model.resume() else model.player.pause()
         return Futures.immediateVoidFuture()
     }
 

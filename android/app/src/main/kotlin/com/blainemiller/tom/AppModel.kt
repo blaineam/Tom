@@ -239,6 +239,15 @@ class AppModel(
     fun skipNext() { if (canSkip) radio.next() }
     fun skipPrevious() { if (canSkip) radio.previous() }
 
+    /**
+     * Play from the lock screen, a headset or the car. Android Auto sends "play" right after the station or song somebody
+     * picked, while it is still being written: that one starts by itself, so nothing else may start in its place.
+     */
+    fun resume() {
+        if (isBuilding || (source == AppTab.Radio && radio.isPreparing.value)) return
+        if (player.state.value.song == null) playMelody() else player.play()
+    }
+
     private fun configureTransport() {
         player.nextProvider = when (source) {
             AppTab.Radio -> { { radio.peekNext() } }
