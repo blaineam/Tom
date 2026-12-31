@@ -86,25 +86,31 @@ import Testing
 
     @Test(.enabled(if: testStore != nil, "Tom.storekit is a private input: see tools/gen-suite-project.sh"))
     func buyingTomPlusThroughTheScreenUnlocksIt() async throws {
+        print("STEP session")
         let session = try SKTestSession(contentsOf: #require(testStore))
         session.disableDialogs = true
         session.clearTransactions()
         defer { session.clearTransactions() }
         let plus = PlusAccess()
+        print("STEP first refresh")
         await TomSuite.shared.refresh(plus: plus)
         #expect(!plus.isUnlocked)
 
         let store = TomPlans.store(plus: plus)
+        print("STEP load")
         await store.load()
         #expect(Set(store.offers.map(\.id)) == Set(Self.own + Self.bundles), "every purchase, and nothing else")
         #expect(store.offers.allSatisfy { !$0.owned && !$0.displayPrice.isEmpty })
 
+        print("STEP buy, \(store.offers.count) offers")
         #expect(await store.buy(PlusAccess.yearlyID) == .bought)
+        print("STEP bought")
         #expect(plus.isUnlocked)
         #expect(Set(store.offers.filter { !$0.owned }.map(\.id)) == Set(Self.bundles))
 
         let again = PlusAccess()   // another launch: a restore finds it
         await TomSuite.shared.refresh(plus: again)
+        print("STEP done")
         #expect(again.isUnlocked)
     }
 }
