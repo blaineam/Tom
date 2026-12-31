@@ -105,7 +105,7 @@ jobs:
         working-directory: apple
         timeout-minutes: 75
         run: |
-          "$GITHUB_WORKSPACE/.github/ci/run.sh" prime test -project Tom.xcodeproj -scheme Tom -derivedDataPath "$RUNNER_TEMP/dd-prime" -destination platform=macOS CODE_SIGNING_ALLOWED=NO -only-testing:TomSuiteTests/StoreKitPrimeTests
+          bash "$GITHUB_WORKSPACE/.github/ci/prime.sh" 'TomSuiteTests/PaywallTests/buyingTomPlusThroughTheScreenUnlocksIt()' -project Tom.xcodeproj -scheme Tom -destination platform=macOS CODE_SIGNING_ALLOWED=NO
       - name: Mac Suite tests
         working-directory: apple
         timeout-minutes: 75
