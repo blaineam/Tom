@@ -223,7 +223,9 @@ fn the_composer_builds_edits_surprises_finishes_and_clears() {
     m.change(|b| { b.set_title("My tune"); b.set_key("D"); b.set_mode("minor"); b.set_bpm(88); b.set_style("jazz"); });
     settle(&mut m);
     let c = m.composed.clone().unwrap();
-    // (The engine names a song's link title from its origin tag, so the edited title lives in the blueprint, as on Apple.)
+    // The typed title is the song's name, so saving and exporting use it, as on Apple and Android.
+    assert_eq!(c.song.title, "My tune");
+    assert_eq!(m.default_export_path(&c, false).file_name().unwrap(), "My tune.wav");
     assert_eq!((c.song.key.as_str(), c.song.mode.as_str()), ("D", "minor"));
     assert!(c.song.json.contains("\"title\":\"My tune\""));
     // Surprise me changes the block but not its identity or lock.

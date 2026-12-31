@@ -137,7 +137,9 @@ fn take_json(p: *mut c_char) -> Result<J> {
 pub fn song(b: &Blueprint) -> Result<Song> {
     let o = take_json(ffi::tom_song_link(c(&b.json()).as_ptr()))?;
     let link = o.get("link").and_then(J::as_str).ok_or_else(|| EngineError("The engine sent a song without a link.".into()))?;
-    let title = o.get("title").and_then(J::as_str).unwrap_or("Untitled");
+    // The engine names a song from its origin tag; the title typed in the Composer wins (the link and notes do not change).
+    let typed = b.title();
+    let title = if typed.trim().is_empty() || typed == "Untitled" { o.get("title").and_then(J::as_str).unwrap_or("Untitled") } else { typed };
     let sg = o.get("song").ok_or_else(|| EngineError("The engine sent a song without notes.".into()))?;
     let s = |k: &str| sg.get(k).and_then(J::as_str).unwrap_or("").to_string();
     Ok(Song { json: sg.to_string(), link: link.to_string(), title: if title.is_empty() { s("title") } else { title.to_string() }, style: s("style"), key: s("key"), mode: s("mode"), bpm: sg.get("bpm").and_then(J::as_f64).unwrap_or(0.0) })
@@ -333,6 +335,20 @@ mod tests {
     }
 
     impl Blueprint { fn solo_first(&self) -> Blueprint { let id = self.blocks()[0].id().to_string(); self.solo(&id) } }
+
+    #[test]
+    fn a_title_typed_in_the_composer_reaches_the_song() {
+        let mut b = bp();
+        let before = song(&b).unwrap();
+        b.set_title("My Sunday Song");
+        let after = song(&b).unwrap();
+        assert_eq!(after.title, "My Sunday Song"); // what Songs, the media controls and exported file names show
+        assert_ne!(before.title, "My Sunday Song");
+        assert_eq!(after.link, before.link, "a title is only a label");
+        b.set_title("  ");
+        let unnamed = song(&b).unwrap().title;
+        assert!(!unnamed.trim().is_empty(), "an empty title falls back to the engine's name");
+    }
 
     #[test]
     fn unknown_fields_survive_a_round_trip() {
