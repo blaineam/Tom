@@ -1,6 +1,6 @@
-# Contributing to Tom
+# Come and help
 
-Tom is a seeded, royalty-free music machine that runs in your browser (even offline) or on the command line. Thank you for thinking about helping. Small fixes, bug reports and good questions are all welcome.
+Thanks for looking under the hood of Tom, the music machine that lives in your browser and on your command line. Bug reports, ideas, small fixes and good questions are all welcome. You don't need to be an expert, and you don't need to be able to sing.
 
 ## Before you start
 
@@ -33,6 +33,8 @@ Tom is plain JavaScript modules in `lib/`, `web/` and `tom.mjs`. The same seed a
 ## License of your contribution
 
 Contributions are accepted under the project's [GNU AGPL-3.0-or-later license](LICENSE). By opening a pull request you confirm that you wrote the change, or have the right to submit it, and that it may be distributed under that license.
+
+Outside contributions also need the [contributor agreement](CLA.md). Tick its box in your pull request. If any part comes from someone else, say so, and say under which license. The name, the gecko and the artwork are not licensed: see [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Reporting a bug
 
