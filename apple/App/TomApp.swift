@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(MillerSuite)
+import MillerSuite
+#endif
 import TomKit
 #if os(macOS)
 import AppKit
@@ -96,6 +99,11 @@ struct PlanButton: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         let on = model.plus.isUnlocked
+        Group {
+        #if canImport(MillerSuite)
+        SuitePlansButton(owned: on, colors: [Theme.accent], onColor: Theme.onAccent,
+                         title: on ? String(localized: "Your plan") : String(localized: "Tom Plus"), still: model.player.isPlaying) { model.showPlan() }
+        #else
         Button { model.showPlan() } label: {
             #if os(iOS)
             // The iPhone's bar drops a label's words and keeps its symbol, and a bare plus reads as "add". Words only, then.
@@ -106,6 +114,8 @@ struct PlanButton: View {
         }
             .tint(Theme.accent)
             .accessibilityLabel(on ? "Your plan" : "Tom Plus")
+        #endif
+        }
             .accessibilityHint("Shows your current plan and what Tom Plus adds")
             .accessibilityIdentifier("plan-button")
     }
