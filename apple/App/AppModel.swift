@@ -201,7 +201,7 @@ final class AppModel {
     /// For "play Tom", with no station named: the one played last, then the others.
     var stationsToOffer: [StationInfo] { SpokenStation.offer(stations, lastPlayed: radio.history.first?.station) }
 
-    /// The Tom Plus screen, with the current plan at the top. Reachable from every tab and, on the Mac, the app menu.
+    /// The Tom Plus screen: the current plan for somebody who has one, otherwise what Tom Plus adds and its prices. Reachable from every tab and, on the Mac, the app menu.
     func showPlan() { paywall = PaywallRequest(feature: nil) }
 
     // MARK: playback plumbing
@@ -327,7 +327,8 @@ extension AppModel {
 // MARK: screenshots and QA
 extension AppModel {
     /// `-TomScene melody|composer|radio|songs|plan` (with `-TomSilent YES`) opens a fixed, silent, deterministic screen for
-    /// the screenshot and QA runs in the Hank guest. Does nothing without the argument.
+    /// the screenshot and QA runs in the Hank guest. Does nothing without the argument. Debug builds: `plan` opens on the purchase in
+    /// `TOM_PLAN_FOCUS`, with the prices in `TOM_PLAN_PRICES` (see TomPaywall.swift), or on the current plan with `TOM_PLUS=1`.
     func applyScreenshotScene() {
         let d = UserDefaults.standard
         guard let scene = d.string(forKey: "TomScene") else { return }

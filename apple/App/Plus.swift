@@ -21,7 +21,7 @@ enum PlusFeature: String, CaseIterable, Identifiable {
     }
     var detail: String {
         switch self {
-        case .exactLength: "Make a song land on exactly 30 seconds, 60 seconds or any length you need for a video or a podcast."
+        case .exactLength: "Make a song land on exactly 30 seconds, 60 seconds or another length in 5-second steps, for a video or a podcast."
         case .loop: "Export a loop that repeats with no click or gap, for games and apps."
         case .stems: "Drums, bass, harmony and melody as separate, aligned audio files for your editor."
         case .mixer: "Turn the drums, bass, harmony and melody up, down, mute or solo them while the song plays."
@@ -42,8 +42,8 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 }
 
 /// Whether the optional paid features are on. Two sources unlock them: Tom's own purchase, and the Miller Suite
-/// (wired by `SuiteSource`, nil until the Suite registry carries Tom). Prices are never in this code: they come from
-/// StoreKit at the moment of purchase.
+/// (wired by `TomSuite`). This only reads what is owned: buying is in Suite/TomPaywall.swift, in builds that sell something.
+/// Prices are never in this code: they come from StoreKit at the moment of purchase.
 @MainActor @Observable
 final class PlusAccess {
     /// Tom Plus is sold three ways, all optional: monthly and yearly subscriptions, and a one-time lifetime unlock.
@@ -54,14 +54,15 @@ final class PlusAccess {
     nonisolated static let subscriptionIDs = [monthlyID, yearlyID]
     nonisolated static let productIDs = [monthlyID, yearlyID, lifetimeID]
 
+    static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let privacyURL = URL(string: "https://wemiller.com/privacy/")!
+    static let supportNote = String(localized: "Paid features are completely optional. This is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find it useful, it is appreciated, and the app keeps working either way.")
+
     private(set) var isUnlocked = false
     /// What is active right now, the strongest first. Empty on the free plan.
     private(set) var plans: [PlusPlan] = []
-    private(set) var products: [Product] = []
     private(set) var isWorking = false
     var message: String?
-    /// Set by the Suite layer (built only with the MillerSuite package): the Suite's own purchase sheet.
-    var makeSuitePaywall: (() -> AnyView)?
     /// Set by the Suite layer: re-reads the Suite entitlement after a purchase or a restore here.
     var afterPurchaseOrRestore: (() async -> Void)?
     /// Set by the Suite layer when the Suite covers Tom.
@@ -86,7 +87,7 @@ final class PlusAccess {
                 await self?.refresh()
             }
         }
-        Task { await refresh(); await loadProducts() }
+        Task { await refresh() }
     }
 
     func refresh() async {
@@ -112,13 +113,13 @@ final class PlusAccess {
         return .subscription(tx.productID == yearlyID ? .yearly : .monthly, ends: tx.expirationDate, renews: renews)
     }
 
-    func loadProducts() async { products = ((try? await Product.products(for: Self.productIDs)) ?? []).sorted { Self.productIDs.firstIndex(of: $0.id) ?? 9 < Self.productIDs.firstIndex(of: $1.id) ?? 9 } }
-
-    func buy(_ p: Product) async {
-        isWorking = true; defer { isWorking = false }
-        do {
-            if case .success(let r) = try await p.purchase(), case .verified(let tx) = r { await tx.finish(); await refresh(); await afterPurchaseOrRestore?() }
-        } catch { message = error.localizedDescription }
+    /// For Shortcuts, which can wake Tom before the launch check has finished: looks again before saying no.
+    func checkNow() async -> Bool {
+        if !isUnlocked { await refresh() }
+        #if canImport(MillerSuite)
+        if !isUnlocked { await TomSuite.shared.refresh(plus: self) }
+        #endif
+        return isUnlocked
     }
 
     func restore() async {

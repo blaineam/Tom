@@ -61,7 +61,7 @@ struct MakeSongIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Make a song from \(\.$words) in \(\.$style)") }
 
     @MainActor func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
-        guard AppModel.shared.plus.isUnlocked else { throw TomError.engine("Making songs from Shortcuts is part of the optional Tom Plus. Open Tom to learn more.") }
+        guard await AppModel.shared.plus.checkNow() else { throw TomError.engine("Making songs from Shortcuts is part of the optional Tom Plus. Open Tom to learn more.") }
         let tag = (words?.isEmpty == false) ? words! : Tom.randomTag()
         let st = style.flatMap { $0 == .mix ? nil : $0.rawValue }
         let len = short ? "short" : "full"

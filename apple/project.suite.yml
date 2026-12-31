@@ -1,10 +1,13 @@
-# The Miller Suite build: project.yml plus the private MillerSuite package, the private registry and Apple's root.
+# The Miller Suite build: project.yml plus the MillerSuite package, the private registry and app icons, and Apple's root.
 # The open-source build (project.yml alone) is the free tier and carries none of these.
 #
-#   MILLER_SUITE_PATH=<your checkout of github.com/blaineam/ark>/MillerSuite \
+#   MILLER_SUITE_PATH=<your checkout of github.com/blaineam/ark at MILLER_SUITE_COMMIT>/MillerSuite \
 #   MILLER_SUITE_REGISTRY=.../_private/miller-suite-registry.json \
 #   MILLER_SUITE_ROOT_CERT=.../AppleRootCA-G3.cer \
 #   apple/tools/gen-suite-project.sh
+#
+# Looked for beside the registry: "Bundle icons.xcassets", the app icons in the bundle pictures (MILLER_SUITE_ICONS overrides the place),
+# and Tom.storekit, only for the tests and the App Review pictures.
 include:
   - project.yml
 packages:
@@ -15,11 +18,65 @@ targets:
     dependencies:
       - package: MillerSuite
     sources:
+      - path: SuiteArt/Tom paywall.xcassets
       # Copied here, under the names the app looks up, by tools/gen-suite-project.sh (git-ignored).
+      - path: .suite-inputs/Bundle icons.xcassets
       - path: .suite-inputs/MillerSuiteRegistry.json
         buildPhase: resources
       - path: .suite-inputs/AppleRootCA-G3.cer
         buildPhase: resources
+    info:
+      # Its own generated file, so the iCloud flag below can never end up in the open-source build, which has no iCloud entitlement.
+      path: .suite-inputs/Info.plist
+      properties:
+        MillerSuiteIdentifier: com.blainemiller.suite
+        MillerSuiteCloudKit: true   # only together with the iCloud entitlement in TomSuite.entitlements
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: App/Resources/TomSuite.entitlements
+  TomSuiteTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: SuiteTests
+      # Apple's local test store: every product with its price. Private, so optional; without it the purchase test skips.
+      - path: .suite-inputs/Tom.storekit
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: Tom
+      - package: MillerSuite
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        # StoreKitTest's own headers name a type deprecated at Tom's minimum OS, so this target cannot treat warnings as errors.
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+        DEVELOPMENT_TEAM: 8ZVSPZYSVF
+        CODE_SIGN_STYLE: Automatic
+        SDKROOT: auto
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        "TEST_HOST[sdk=macosx*]": "$(BUILT_PRODUCTS_DIR)/Tom.app/Contents/MacOS/Tom"
+        "TEST_HOST[sdk=iphone*]": "$(BUILT_PRODUCTS_DIR)/Tom.app/Tom"
+  TomSuiteUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: SuiteUITests
+      - path: .suite-inputs/Tom.storekit
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: Tom
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_TEAM: 8ZVSPZYSVF
+        CODE_SIGN_STYLE: Automatic
+        SDKROOT: auto
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
+        TEST_TARGET_NAME: Tom
+schemes:
+  Tom:
+    test:
+      targets: [TomSuiteTests, TomSuiteUITests]

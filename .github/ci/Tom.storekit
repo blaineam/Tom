@@ -1,0 +1,183 @@
+{
+  "identifier": "70A1C3D4",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "3.00",
+      "familyShareable": false,
+      "internalID": "70A10003",
+      "localizations": [
+        {
+          "description": "Every optional extra in Tom.",
+          "displayName": "Tom Plus Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.Tom.lifetime",
+      "referenceName": "Tom Plus Lifetime",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "800.00",
+      "familyShareable": false,
+      "internalID": "70A10008",
+      "localizations": [
+        {
+          "description": "Every app and every game, for good.",
+          "displayName": "Ultimate Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.Tom.suite.ultimate.lifetime",
+      "referenceName": "Ultimate Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [
+    {
+      "id": "70A10100",
+      "localizations": [],
+      "name": "Tom Plus",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "1.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "70A10001",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every optional extra in Tom.",
+              "displayName": "Tom Plus Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.Tom.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Tom Plus Monthly",
+          "subscriptionGroupID": "70A10100",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "70A10002",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every optional extra in Tom.",
+              "displayName": "Tom Plus Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.Tom.pro.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Tom Plus Yearly",
+          "subscriptionGroupID": "70A10100",
+          "type": "RecurringSubscription"
+        }
+      ]
+    },
+    {
+      "id": "70A10200",
+      "localizations": [],
+      "name": "Miller Suite",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "6.00",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "70A10004",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Tom and every utility.",
+              "displayName": "Miller Suite Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.Tom.suite.suite.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Miller Suite Monthly",
+          "subscriptionGroupID": "70A10200",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "60.00",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "70A10005",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Tom and every utility.",
+              "displayName": "Miller Suite Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.Tom.suite.suite.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Miller Suite Yearly",
+          "subscriptionGroupID": "70A10200",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "8.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "70A10006",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every app and every game.",
+              "displayName": "Ultimate Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.Tom.suite.ultimate.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Ultimate Monthly",
+          "subscriptionGroupID": "70A10200",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "80.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "70A10007",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every app and every game.",
+              "displayName": "Ultimate Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.blainemiller.Tom.suite.ultimate.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Ultimate Yearly",
+          "subscriptionGroupID": "70A10200",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
