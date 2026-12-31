@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 # blaineam/ark with the showcase paywall and the standard purchase sharing. Every Suite app builds against this commit.
-MILLER_SUITE_COMMIT=f8053798b32fb8178b5237f8977b42779cb3f461
+MILLER_SUITE_COMMIT=509b98de5b1749081ad9b46d47b4c30c074ee0a9
 for v in MILLER_SUITE_PATH MILLER_SUITE_REGISTRY MILLER_SUITE_ROOT_CERT; do
   eval "val=\${$v:-}"; [ -n "$val" ] || { echo "set $v (see project.suite.yml)" >&2; exit 1; }
   [ -e "$val" ] || { echo "$v does not exist: $val" >&2; exit 1; }
