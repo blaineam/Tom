@@ -5,7 +5,7 @@
 set -euo pipefail
 apk=$1; out=$2; pkg=com.blainemiller.tom
 mkdir -p "$out"
-fail() { echo "FAIL: $*" >&2; adb logcat -d > "$out/logcat.txt" || true; grep -E -A25 "FATAL EXCEPTION|Fatal signal" "$out/logcat.txt" | head -60 >&2 || true; exit 1; }
+fail() { echo "FAIL: $*" >&2; adb logcat -d > "$out/logcat.txt" || true; grep -E -A25 "FATAL EXCEPTION|Fatal signal" "$out/logcat.txt" | head -60 >&2 || true; echo "On screen:" >&2; adb exec-out screencap -p > "$out/failed.png" || true; adb shell uiautomator dump /sdcard/fail.xml 2>&1 | tail -1 >&2 || true; adb shell cat /sdcard/fail.xml 2>/dev/null | tr '>' '\n' | grep -oE 'package="[^"]*"|(text|content-desc)="[^"]+"' | uniq | head -40 >&2 || true; exit 1; }
 alive() {
     adb shell pidof "$pkg" >/dev/null || fail "Tom is not running ($1)"
     adb logcat -d > "$out/logcat.txt"
