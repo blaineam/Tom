@@ -25,7 +25,7 @@ import java.io.File
 
 /** The five Tom Plus extras, the same ones as on Apple (`Plus.swift`). Everything else in Tom is free. */
 enum class Extra(val title: String, val detail: String) {
-    ExactLength("Fit to an exact length", "Make a song land on exactly 30 seconds, 60 seconds or any length you need for a video or a podcast."),
+    ExactLength("Fit to an exact length", "Make a song land on exactly 30 seconds, 60 seconds or another length in 5-second steps, for a video or a podcast."),
     Loop("Seamless loops", "Export a loop that repeats with no click or gap, for games and apps."),
     Stems("Stems", "Drums, bass, harmony and melody as separate, aligned audio files for your editor."),
     Mixer("Live mixer", "Turn the drums, bass, harmony and melody up, down, mute or solo them while the song plays."),

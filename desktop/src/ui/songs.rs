@@ -26,7 +26,7 @@ fn make(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
         opts.extend(m.catalog.styles.iter().map(|x| (x.id.clone(), x.name.clone())));
         let colors: Vec<(String, theme::Rgb)> = m.catalog.styles.iter().map(|x| (x.id.clone(), m.style_color(&x.id))).collect();
         if let Some(v) = chips(ui, &opts, &s.make_style, |id| colors.iter().find(|(i, _)| i == id).map(|(_, c)| *c)) { s.make_style = v; }
-        let lengths = [("full".to_string(), "Full (about 3 min)".to_string()), ("short".into(), "Short (about 1 min)".into()), ("loop".into(), "Loop".into())];
+        let lengths = [("full".to_string(), "Full (2 to 3 min)".to_string()), ("short".into(), "Short (1 to 2 min)".into()), ("loop".into(), "Loop".into())];
         if let Some(v) = chips(ui, &lengths, &s.make_length, |_| None) { s.make_length = v; }
         let go = primary_enabled(ui, if m.building { "Writing…" } else { "Build a song" }, !m.building);
         if go || (enter && !m.building) { let st = (!s.make_style.is_empty()).then(|| s.make_style.clone()); m.build(&s.make_tag, st.as_deref(), &s.make_length); }

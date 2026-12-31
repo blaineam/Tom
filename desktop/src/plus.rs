@@ -19,7 +19,7 @@ impl Extra {
     }
     pub fn detail(self) -> &'static str {
         match self {
-            Extra::ExactLength => "Make a song land on exactly 30 seconds, 60 seconds or any length you need for a video or a podcast.",
+            Extra::ExactLength => "Make a song land on exactly 30 seconds, 60 seconds or another length in 5-second steps, for a video or a podcast.",
             Extra::Loop => "Export a loop that repeats with no click or gap, for games and apps.",
             Extra::Stems => "Drums, bass, harmony and melody as separate, aligned audio files for your editor.",
             Extra::Mixer => "Turn the drums, bass, harmony and melody up, down, mute or solo them while the song plays.",

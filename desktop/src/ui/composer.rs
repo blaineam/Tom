@@ -40,7 +40,7 @@ fn empty(ui: &mut Ui, m: &mut Model, s: &mut UiState) {
         ui.label("Build a whole song, then snap its sections around: change their length, switch instruments on and off, reshape the melody, or ask Tom to surprise you.");
         let (opts, colors) = style_options(m, true);
         if let Some(v) = chips(ui, &opts, &s.new_style, |id| colors.iter().find(|(i, _)| i == id).map(|(_, c)| *c)) { s.new_style = v; }
-        let lengths = [("full".to_string(), "Full (about 3 min)".to_string()), ("short".into(), "Short (about 1 min)".into()), ("loop".into(), "Loop".into())];
+        let lengths = [("full".to_string(), "Full (2 to 3 min)".to_string()), ("short".into(), "Short (1 to 2 min)".into()), ("loop".into(), "Loop".into())];
         if let Some(v) = chips(ui, &lengths, &s.new_length, |_| None) { s.new_length = v; }
         ui.horizontal(|ui| {
             if primary(ui, "Build a whole song") { let st = (!s.new_style.is_empty()).then(|| s.new_style.clone()); m.compose_new(st.as_deref(), &s.new_length); }
