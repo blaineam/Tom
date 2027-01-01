@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The page's fonts come with the page.
+- Song links and files with impossible lengths or odd characters show a message instead of closing the app.
+- The app's privacy manifest now lists every system API it uses, for the app and its extensions.
 - **A new Tom Plus screen (Apple).** Every extra is a picture, and the price, the renewal terms and Restore are always in view. Miller Suite and Ultimate are on the same screen, below Tom's own plans. A locked extra opens it on that extra's picture.
 - **A plan bought in one Suite app is found by the others (Apple).** Tom now looks in the same shared places as every other Suite app, in the keychain and in iCloud, and purchases made in TestFlight and App Review unlock on the Mac too.
 - **"Make a song" in Shortcuts checks your plan first (Apple).** If the shortcut woke Tom up, it could say Tom Plus was missing before Tom had finished looking.
