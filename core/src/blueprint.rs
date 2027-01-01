@@ -309,13 +309,22 @@ pub fn melody_song(o: &MelodySongOpts) -> Song {
     song
 }
 
+/// The longest song and the most blocks a blueprint may hold: far past what anyone builds, and few enough to render.
+pub const MAX_SECONDS: f64 = 1800.0;
+pub const MAX_BLOCKS: usize = 1000;
+
 /// Light validation with friendly errors.
 pub fn validate(song: &Song) -> Result<(), String> {
     if style_data(&song.style).is_none() { return Err(format!("Unknown style \"{}\"", song.style)); }
     for (i, b) in song.blocks.iter().enumerate() {
         if block_type(&b.kind).is_none() { return Err(format!("Block {}: unknown type \"{}\"", i + 1, b.kind)); }
         if b.kind != "hit" && !(b.bars >= 1 && b.bars <= 64) { return Err(format!("Block {}: bars must be 1–64", i + 1)); }
+        if !(b.melody.octave.abs() <= 10.0 && (0.0..=10.0).contains(&b.melody.range)) { return Err(format!("Block {}: the melody's octave or range is out of reach", i + 1)); }
+        if b.kind == "hit" && !(b.tail.or(song.tail).unwrap_or(DEFAULT_TAIL) >= 0.0) { return Err(format!("Block {}: the ring-out must be 0 seconds or more", i + 1)); }
     }
+    if song.blocks.len() > MAX_BLOCKS { return Err(format!("A song can have up to {MAX_BLOCKS} blocks")); }
+    if !(song.bpm >= 0.0 && song.bpm.is_finite()) { return Err("The tempo must be more than 0 bpm".into()); }
+    if !(timeline(song).1 <= MAX_SECONDS) { return Err(format!("A song can be up to {} minutes long", MAX_SECONDS / 60.0)); }
     Ok(())
 }
 

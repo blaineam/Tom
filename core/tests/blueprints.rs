@@ -152,3 +152,41 @@ fn json_round_trips_awkward_text() {
     assert!(tom_core::json::parse("{\"a\":}").is_err());
     assert!(tom_core::json::parse("[1,2").is_err());
 }
+
+/// A `#song=` link holding this blueprint text.
+fn song_link(json: &str) -> String { format!("#song={}", b64url_encode(json.as_bytes())) }
+
+#[test]
+fn songs_past_any_real_length_are_refused_with_a_message() {
+    let song = |bpm: &str, blocks: &str| decode_share(&song_link(&format!(r#"{{"style":"pop","bpm":{bpm},"blocks":[{blocks}]}}"#)), &nfkd);
+    let verse = r#"{"type":"verse","bars":8}"#;
+    for (bpm, blocks) in [("0.0001", verse), ("1e-300", verse), ("-90", verse), ("1e999", verse), ("90", r#"{"type":"hit","tail":1e9}"#), ("90", r#"{"type":"hit","tail":-5}"#), ("90", r#"{"type":"hit","tail":1e999}"#)] {
+        assert!(song(bpm, blocks).is_err(), "{bpm} {blocks}");
+    }
+    assert!(song("90", &vec![r#"{"type":"hit","tail":0}"#; MAX_BLOCKS + 1].join(",")).is_err());
+    assert!(song("50", &vec![r#"{"type":"verse","bars":64}"#; 6].join(",")).is_err(), "over half an hour");
+    for melody in [r#"{"octave":1e300}"#, r#"{"octave":-1e300}"#, r#"{"range":1e300}"#, r#"{"range":-1000}"#] {
+        assert!(song("90", &format!(r#"{{"type":"verse","bars":8,"melody":{melody}}}"#)).is_err(), "{melody}");
+    }
+    // Slow, long and fast songs people do make still open: 25 minutes at the slowest tempo, and a one-second jingle.
+    assert!(song("50", &vec![r#"{"type":"verse","bars":64}"#; 5].join(",")).is_ok());
+    assert!(song("480", r#"{"type":"verse","bars":1},{"type":"hit"}"#).is_ok());
+    assert!(song("0", verse).is_ok(), "no tempo means the style's own");
+}
+
+#[test]
+fn links_with_odd_text_open_or_say_why() {
+    for link in ["#gecko&café", "#gecko&🦎", "#gecko&", "#gecko&&x"] {
+        assert!(matches!(decode_share(link, &nfkd), Ok(Some(Share::Melody(_)))), "{link}");
+    }
+    assert!(decode_share(&song_link(r#"{"style":"pop","title":"\u12€","blocks":[]}"#), &nfkd).is_err());
+}
+
+#[test]
+fn a_song_from_a_style_of_tag_this_version_lacks_travels_in_full() {
+    let json = r#"{"style":"pop","origin":{"tag":"gecko","style":"from-a-newer-version"},"blocks":[{"type":"verse","bars":4}]}"#;
+    let Ok(Some(Share::Song(song))) = decode_share(&song_link(json), &nfkd) else { panic!("should open") };
+    let hash = song_hash(&song);
+    assert!(hash.starts_with("#song="), "{hash}");
+    assert!(matches!(decode_share(&hash, &nfkd), Ok(Some(Share::Song(_)))));
+}

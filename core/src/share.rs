@@ -162,9 +162,10 @@ pub fn melody_hash(p: &MelodyRecipe) -> String {
 
 /// Song -> shortest faithful link. Songs still exactly as Auto built them travel as a tag.
 pub fn song_hash(song: &Song) -> String {
-    if let (Some(o), false) = (&song.origin, song.edited.unwrap_or(false)) {
+    let origin = song.origin.as_ref().filter(|_| !song.edited.unwrap_or(false));
+    // An origin naming a style this version doesn't know can't travel as a tag: the song goes in full.
+    if let Some((o, s)) = origin.and_then(|o| Some((o, style_data(&o.style)?))) {
         let mut parts = vec![format!("song:{}", encode_uri_component(&o.tag.to_display()))];
-        let s = style_data(&o.style).unwrap();
         if o.length != "full" { parts.push(format!("length={}", o.length)); }
         if o.style != song_origin_style(&o.tag) { parts.push(format!("style={}", o.style)); }
         if let Some(k) = o.key.as_ref().filter(|k| !k.is_empty() && **k != s.key) { parts.push(format!("key={}", encode_uri_component(k))); }
@@ -193,7 +194,7 @@ pub fn decode_share(input: &str, normalize: &dyn Fn(&str) -> String) -> Result<O
     if h == "radio" || h.starts_with("radio:") { let r = h.get(6..).unwrap_or(""); return Ok(Some(Share::Radio(if r.is_empty() { None } else { Some(r.to_string()) }))); }
     let mut it = h.split('&');
     let head = it.next().unwrap_or("");
-    let q: Vec<(String, String)> = it.map(|kv| match kv.rfind('=') { _ if kv.find('=').is_none() => (kv[..kv.len().saturating_sub(1)].to_string(), decode_uri_component(kv).unwrap_or_default()), _ => { let i = kv.find('=').unwrap(); (kv[..i].to_string(), decode_uri_component(&kv[i + 1..]).unwrap_or_default()) } }).collect();
+    let q: Vec<(String, String)> = it.map(|kv| match kv.rfind('=') { _ if kv.find('=').is_none() => (kv.char_indices().next_back().map_or("", |(at, _)| &kv[..at]).to_string(), decode_uri_component(kv).unwrap_or_default()), _ => { let i = kv.find('=').unwrap(); (kv[..i].to_string(), decode_uri_component(&kv[i + 1..]).unwrap_or_default()) } }).collect();
     let get = |k: &str| q.iter().rev().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
     h = head;
     let tag_of = |raw: &str| -> Seed { let t = prepare_tag_input(raw); let body = t.strip_prefix('#').unwrap_or(&t); tag_of_normalized(&normalize(&body.to_lowercase())) };

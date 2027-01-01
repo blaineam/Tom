@@ -91,8 +91,8 @@ impl<'a> P<'a> {
         }
     }
     fn hex4(&mut self) -> Result<u32, String> {
-        if self.i + 4 > self.b.len() { return self.err("bad \\u escape"); }
-        let v = u32::from_str_radix(&self.src[self.i..self.i + 4], 16).or_else(|_| self.err("bad \\u escape"))?; self.i += 4; Ok(v)
+        let Some(v) = self.src.get(self.i..self.i + 4).and_then(|h| u32::from_str_radix(h, 16).ok()) else { return self.err("bad \\u escape") };
+        self.i += 4; Ok(v)
     }
     fn string(&mut self) -> Result<String, String> {
         self.i += 1; let mut out = String::new();

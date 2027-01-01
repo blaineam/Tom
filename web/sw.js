@@ -7,7 +7,6 @@
 // back to the cache offline. Installing crawls the page's imports so the whole
 // app, workers included, is cached on the first visit.
 const CACHE = 'tom-v1';
-const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const REFS = [
   /\s(?:src|href)="((?!https?:|\/\/|#|data:)[^"#]+)"/g, // index.html
   /(?:\bfrom\s*|\bimport\s*\(\s*|new URL\(\s*)['"](\.{1,2}\/[^'"#]+)['"]/g, // modules and workers
@@ -58,7 +57,6 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (FONTS.test(req.url)) { e.respondWith(cacheFirst(req)); return; }
   if (url.origin !== location.origin) return;
   if (url.searchParams.has('v') && req.mode !== 'navigate') { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(req, e));
