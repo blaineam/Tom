@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Licence notices.** The Windows, Linux and Android packages now carry the notices of the third-party software inside them.
 - **The web page brings its own fonts.** They no longer come from Google.
 - **Song links with very large numbers** are limited to what Tom can play.
 - **Your plan, any time (Apple).** Every tab has a Tom Plus button (the Mac also has it in the Tom menu). The screen it opens starts with your current plan: Free, monthly or yearly with the date it renews or ends, owned for good, or included with the Miller Suite, with a button to manage a subscription.

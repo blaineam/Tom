@@ -26,3 +26,22 @@ jobs:
           node tom.mjs styles
           node tom.mjs song --style chip --seed 1 --length short --out /tmp/song.wav --midi --no-loudness
           test -s /tmp/song.wav && test -s /tmp/song.mid
+
+  # The notices shipped inside the packages must match what is linked into them.
+  notices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Third-party notices are current
+        run: python3 -I scripts/third_party_notices.py --check
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Every shipped Android library has a notices entry
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/deps.txt"
+          python3 -I ../scripts/third_party_notices.py --android-deps "$RUNNER_TEMP/deps.txt"

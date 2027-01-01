@@ -1,0 +1,46 @@
+{
+  "title": "Tom",
+  "outputs": [
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "cargo": [
+        {
+          "manifest": "desktop/Cargo.toml"
+        }
+      ]
+    },
+    {
+      "path": "android/app/src/main/assets/THIRD-PARTY-NOTICES.txt",
+      "android": {
+        "androidx": {
+          "name": "Android Jetpack libraries, The Android Open Source Project",
+          "license": "Apache-2.0",
+          "standard": [
+            "Apache-2.0"
+          ]
+        },
+        "org.jetbrains": {
+          "name": "Kotlin standard library, coroutines, serialization and annotations, JetBrains",
+          "license": "Apache-2.0",
+          "standard": [
+            "Apache-2.0"
+          ]
+        },
+        "org.jspecify": {
+          "name": "JSpecify annotations, The JSpecify Authors",
+          "license": "Apache-2.0",
+          "standard": [
+            "Apache-2.0"
+          ]
+        },
+        "com.google.guava": {
+          "name": "Guava, Google",
+          "license": "Apache-2.0",
+          "standard": [
+            "Apache-2.0"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -52,13 +52,17 @@ jobs:
         run: |
           mkdir -p dist
           cp desktop/target/release/tom dist/tom
+          cp LICENSE THIRD-PARTY-NOTICES.txt dist/
           ldd dist/tom | grep -v "=> /" || true
       - name: Upload Linux binary
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tom-linux-x64-binary
-          path: dist/tom
+          path: |
+            dist/tom
+            dist/LICENSE
+            dist/THIRD-PARTY-NOTICES.txt
           if-no-files-found: error
 
   appimage:

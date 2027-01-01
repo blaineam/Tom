@@ -37,6 +37,7 @@ Remove-Item -Recurse -Force $zipDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $zipDir | Out-Null
 Copy-Item $Exe (Join-Path $zipDir 'tom.exe')
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $zipDir 'LICENSE')
+Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.txt') $zipDir
 @"
 Tom $Version for Windows
 ========================
@@ -58,6 +59,8 @@ $msix = Join-Path $Out 'msix'
 Remove-Item -Recurse -Force $msix -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $msix | Out-Null
 Copy-Item $Exe (Join-Path $msix 'tom.exe')
+Copy-Item (Join-Path $root 'LICENSE') $msix
+Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.txt') $msix
 Copy-Item (Join-Path $here 'Assets') (Join-Path $msix 'Assets') -Recurse
 $manifest = Get-Content (Join-Path $here 'AppxManifest.xml') -Raw
 $manifest = $manifest.Replace('@IDENTITY_NAME@', $IdentityName).Replace('@PUBLISHER@', $Publisher).Replace('@VERSION@', $msixVersion).Replace('@PUBLISHER_DISPLAY@', $PublisherDisplay)
