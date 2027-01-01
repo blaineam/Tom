@@ -427,7 +427,7 @@ test('no style plays the old clangy FM bell any more', () => {
 
 test('the page loads everything, fonts included, from its own address', () => {
   const page = readFileSync(join(ROOT, 'web/index.html'), 'utf8');
-  for (const [tag] of page.matchAll(/<(?:link|script|img|iframe|audio)\b[^>]*>/g)) assert.doesNotMatch(tag, /(?:href|src)="(?:https?:)?\/\//, tag);
+  for (const [tag] of page.matchAll(/<(?:link|script|img|iframe|audio)\b[^>]*>/gi)) assert.doesNotMatch(tag, /(?:href|src)="(?:https?:)?\/\//, tag);
   for (const f of readdirSync(join(ROOT, 'web')).filter((f) => /\.(css|js)$/.test(f))) {
     assert.doesNotMatch(readFileSync(join(ROOT, 'web', f), 'utf8'), /fonts\.(googleapis|gstatic)|@import|url\(["']?https?:/, f);
   }
