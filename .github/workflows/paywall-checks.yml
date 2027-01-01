@@ -105,12 +105,12 @@ jobs:
         working-directory: apple
         timeout-minutes: 75
         run: |
-          bash "$GITHUB_WORKSPACE/.github/ci/prime.sh" 'TomSuiteTests/PaywallTests/buyingTomPlusThroughTheScreenUnlocksIt()' -project Tom.xcodeproj -scheme Tom -destination platform=macOS CODE_SIGNING_ALLOWED=NO
+          bash "$GITHUB_WORKSPACE/.github/ci/prime.sh" 'TomSuiteTests/PaywallTests/buyingTomPlusThroughTheScreenUnlocksIt()' -project Tom.xcodeproj -scheme Tom -destination platform=macOS CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=
       - name: Mac Suite tests
         working-directory: apple
         timeout-minutes: 75
         run: |
-          "$GITHUB_WORKSPACE/.github/ci/run.sh" mac test -project Tom.xcodeproj -scheme Tom -derivedDataPath "$RUNNER_TEMP/dd" -destination platform=macOS CODE_SIGNING_ALLOWED=NO -only-testing:TomSuiteTests
+          "$GITHUB_WORKSPACE/.github/ci/run.sh" mac test -project Tom.xcodeproj -scheme Tom -derivedDataPath "$RUNNER_TEMP/dd" -destination platform=macOS CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS= -only-testing:TomSuiteTests
       - name: Kit and core tests
         if: ${{ !cancelled() }}
         timeout-minutes: 35
