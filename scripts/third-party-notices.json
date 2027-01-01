@@ -39,6 +39,20 @@
           "standard": [
             "Apache-2.0"
           ]
+        },
+        "com.google.errorprone": {
+          "name": "Error Prone annotations, Google",
+          "license": "Apache-2.0",
+          "standard": [
+            "Apache-2.0"
+          ]
+        },
+        "com.google.j2objc": {
+          "name": "J2ObjC annotations, Google",
+          "license": "Apache-2.0",
+          "standard": [
+            "Apache-2.0"
+          ]
         }
       }
     }
