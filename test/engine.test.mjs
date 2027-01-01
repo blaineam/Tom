@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -423,6 +423,19 @@ test('sounds: every voice renders, and new songs pick their own sounds and riche
 test('no style plays the old clangy FM bell any more', () => {
   const src = readFileSync(join(ROOT, 'lib/styles.mjs'), 'utf8') + readFileSync(join(ROOT, 'lib/arrange.mjs'), 'utf8');
   assert.ok(!/I\.bell\(/.test(src));
+});
+
+test('the page loads everything, fonts included, from its own address', () => {
+  const page = readFileSync(join(ROOT, 'web/index.html'), 'utf8');
+  for (const [tag] of page.matchAll(/<(?:link|script|img|iframe|audio)\b[^>]*>/g)) assert.doesNotMatch(tag, /(?:href|src)="(?:https?:)?\/\//, tag);
+  for (const f of readdirSync(join(ROOT, 'web')).filter((f) => /\.(css|js)$/.test(f))) {
+    assert.doesNotMatch(readFileSync(join(ROOT, 'web', f), 'utf8'), /fonts\.(googleapis|gstatic)|@import|url\(["']?https?:/, f);
+  }
+  const css = readFileSync(join(ROOT, 'web/fonts/fonts.css'), 'utf8');
+  const files = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);
+  assert.equal(files.length, 4);
+  for (const f of [...files, 'OFL-Rubik.txt', 'OFL-JetBrainsMono.txt']) assert.ok(existsSync(join(ROOT, 'web/fonts', f)), `web/fonts/${f} is missing`);
+  for (const [, href] of page.matchAll(/href="(fonts\/[^"]+)"/g)) assert.ok(existsSync(join(ROOT, 'web', href)), href);
 });
 
 // --- the local composer server only serves web/ and lib/, and only to a loopback Host ---
