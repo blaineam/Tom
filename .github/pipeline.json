@@ -1,0 +1,25 @@
+{
+  "app": "Tom",
+  "xcodegen": true,
+  "prepare": ".github/ci/prepare.sh",
+  "builds": {
+    "mac": {"suite": "apple-build-macos"},
+    "iphone": {"suite": "apple-build-ios"}
+  },
+  "lint": [
+    {"name": "syntax", "suites": ["syntax"], "on": "linux", "timeout": 10}
+  ],
+  "unit": [
+    {"name": "engine", "suites": ["unit", "core"], "on": "linux", "timeout": 40},
+    {"name": "kit", "suites": ["tomkit"]}
+  ],
+  "qa": "the Windows and Linux app has its own workflow, desktop.yml",
+  "e2e": "the web app and the Apple app have no tests that press buttons yet",
+  "cross-device": "Tom never talks to another device",
+  "changes": [
+    {"paths": ["*.md", "LICENSE", "docs/**", "appstore-creative/**", "AppStore/**", "screenshots/**", ".local-ci.conf", ".local-screenshots.conf", "knox.config.mjs", ".github/workflows/semgrep.yml", ".github/dependabot.yml"], "jobs": []},
+    {"paths": ["desktop/**", ".github/workflows/desktop.yml", ".github/workflows/core.yml", ".github/workflows/pages.yml"], "jobs": []},
+    {"paths": ["test/**"], "jobs": ["unit/engine"]},
+    {"paths": ["apple/TomKit/Tests/**"], "jobs": ["unit/kit"]}
+  ]
+}
