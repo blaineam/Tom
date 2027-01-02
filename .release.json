@@ -1,0 +1,15 @@
+{
+  "versions": [{"file": "apple/project.yml", "match": "MARKETING_VERSION: \"([\\d.]+)\""}],
+  "workflows": ["apple-release.yml"],
+  "stages": "pipeline",
+  "apple": {
+    "bundleId": "com.blainemiller.Tom",
+    "platforms": ["IOS", "MAC_OS"],
+    "builder": "github",
+    "project": "apple/Tom.xcodeproj",
+    "scheme": "Tom",
+    "suite": true,
+    "storeText": "apple",
+    "prepare": "rustup target add aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; cargo fetch --manifest-path core/Cargo.toml; apple/scripts/build-xcframework.sh; apple/tools/gen-suite-project.sh"
+  }
+}
